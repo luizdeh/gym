@@ -25,8 +25,8 @@ export function calcDuration(hIn, hOut) {
   const h = Math.floor(diff / 3600);
   const m = Math.floor((diff % 3600) / 60);
   const s = diff % 60;
-  if (h > 0) return `${h}h ${m}min ${s}s`;
-  if (m > 0) return `${m}min ${s}s`;
+  if (h > 0) return s ? `${h}h ${m}min ${s}s` : `${h}h ${m}min`;
+  if (m > 0) return s ? `${m}min ${s}s` : `${m}min`;
   return `${s}s`;
 }
 
@@ -99,10 +99,12 @@ export function saveTrade() {
 }
 
 export function deleteTrade(id) {
+  if (!confirm('Remover esta operação?')) return;
   const trades = loadTrades();
   if (!trades[tradingDate]) return;
   trades[tradingDate] = trades[tradingDate].filter(t => t.id !== id);
   saveTrades(trades); renderTradingDay();
+  showToast('Operação removida.');
 }
 
 export function clearTradeForm() {
