@@ -1,7 +1,8 @@
 export const WEEKDAYS_PT = ['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
 export const WEEKDAYS_SHORT = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 
-export function todayStr()   { return new Date().toISOString().slice(0,10); }
+export function todayStr()   { return fmtISO(new Date()); }
+export function fmtISO(d)    { return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 export function fmtDate(s)   { const [y,m,d]=s.split('-'); return `${d}/${m}/${y}`; }
 export function weekdayOf(s) { return WEEKDAYS_PT[new Date(s+'T12:00:00').getDay()]; }
 export function weekdayShortOf(s) { return WEEKDAYS_SHORT[new Date(s+'T12:00:00').getDay()]; }
@@ -9,7 +10,7 @@ export function weekdayShortOf(s) { return WEEKDAYS_SHORT[new Date(s+'T12:00:00'
 export function offsetDate(s, n) {
   const d = new Date(s+'T12:00:00');
   d.setDate(d.getDate()+n);
-  return d.toISOString().slice(0,10);
+  return fmtISO(d);
 }
 
 export function getDates(n, base) {

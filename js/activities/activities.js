@@ -1,12 +1,12 @@
 import { loadData } from '../core/storage.js';
-import { todayStr, offsetDate, WEEKDAYS_SHORT } from '../core/dates.js';
+import { todayStr, offsetDate, fmtISO, WEEKDAYS_SHORT } from '../core/dates.js';
 
 export function getMondayOfWeek(dateStr) {
   const d = new Date(dateStr+'T12:00:00');
   const day = d.getDay(); // 0=Sun
   const diff = (day === 0) ? -6 : 1 - day;
   d.setDate(d.getDate() + diff);
-  return d.toISOString().slice(0,10);
+  return fmtISO(d);
 }
 
 export function renderActivities() {
