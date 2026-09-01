@@ -1,0 +1,87 @@
+import { loadData, saveData } from '../core/storage.js';
+import { todayStr, fmtDate, weekdayOf, offsetDate } from '../core/dates.js';
+import { showToast } from '../core/toast.js';
+
+export let currentDate = todayStr();
+let editField = null;
+let notesTimer = null;
+
+export function renderCards() {
+  const data  = loadData();
+  const entry = data[currentDate] || {};
+  const isToday = currentDate === todayStr();
+
+  document.getElementById('date-label').textContent    = isToday ? 'Hoje — ' + fmtDate(currentDate) : fmtDate(currentDate);
+  document.getElementById('weekday-label').textContent = weekdayOf(currentDate);
+  document.getElementById('btn-next').disabled         = currentDate >= todayStr();
+
+  ['sono','humor','ansiedade'].forEach(k => {
+    document.getElementById('val-'+k).textContent = entry[k] != null ? entry[k] : '—';
+  });
+  ['natacao','academia'].forEach(k => {
+    document.getElementById('card-'+k).classList.toggle('done', !!entry[k]);
+  });
+  document.getElementById('notes-area').value = entry.notes || '';
+  document.getElementById('notes-hint').textContent = 'Salvo automaticamente';
+}
+
+export function changeDate(n) {
+  const next = offsetDate(currentDate, n);
+  if (next > todayStr()) return;
+  currentDate = next; renderCards(); closeEdit();
+}
+
+export function toggleActivity(k) {
+  const data = loadData();
+  if (!data[currentDate]) data[currentDate] = {};
+  data[currentDate][k] = !data[currentDate][k];
+  saveData(data); renderCards();
+  showToast(data[currentDate][k] ? '✓ '+(k==='natacao'?'Natação':'Academia')+' registrada!' : 'Desmarcado');
+}
+
+export function updVal(k) {
+  const v = parseFloat(document.getElementById('r-'+k).value);
+  document.getElementById('rv-'+k).textContent = k==='sono' ? v+'h' : v;
+}
+
+export function openEdit(field) {
+  editField = field;
+  const entry = (loadData()[currentDate]) || {};
+  ['sono','humor','ansiedade'].forEach(k => {
+    document.getElementById('edit-'+k+'-block').style.display = k===field ? '' : 'none';
+    document.getElementById('card-'+k).classList.toggle('editing', k===field);
+  });
+  const defaults = {sono:7,humor:5,ansiedade:5};
+  const v = entry[field] != null ? entry[field] : defaults[field];
+  document.getElementById('r-'+field).value = v; updVal(field);
+  document.getElementById('edit-title').textContent = {sono:'Horas de sono',humor:'Humor',ansiedade:'Ansiedade'}[field];
+  document.getElementById('edit-panel').style.display = '';
+}
+
+export function closeEdit() {
+  document.getElementById('edit-panel').style.display = 'none';
+  ['sono','humor','ansiedade'].forEach(k => document.getElementById('card-'+k).classList.remove('editing'));
+  editField = null;
+}
+
+export function saveEntry() {
+  const data = loadData();
+  if (!data[currentDate]) data[currentDate] = {};
+  const v = parseFloat(document.getElementById('r-'+editField).value);
+  data[currentDate][editField] = editField==='sono' ? v : parseInt(v);
+  saveData(data); closeEdit(); renderCards(); showToast('Salvo!');
+}
+
+export function initNotesAutosave() {
+  document.getElementById('notes-area').addEventListener('input', () => {
+    clearTimeout(notesTimer);
+    document.getElementById('notes-hint').textContent = 'Salvando...';
+    notesTimer = setTimeout(() => {
+      const data = loadData();
+      if (!data[currentDate]) data[currentDate] = {};
+      data[currentDate].notes = document.getElementById('notes-area').value;
+      saveData(data);
+      document.getElementById('notes-hint').textContent = 'Salvo';
+    }, 800);
+  });
+}

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wellness Dashboard</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<div class="app">
+  <nav class="sidebar" aria-label="Navegação principal">
+    <div class="sidebar-logo">Dashboard</div>
+    <button class="nav-item active" onclick="showPage('hoje', this)">
+      <i class="ti ti-home"></i> <span>Hoje</span>
+    </button>
+    <button class="nav-item" onclick="showPage('graficos', this)">
+      <i class="ti ti-chart-line"></i> <span>Gráficos</span>
+    </button>
+    <button class="nav-item" onclick="showPage('atividades', this)">
+      <i class="ti ti-calendar-stats"></i> <span>Atividades</span>
+    </button>
+    <button class="nav-item" onclick="showPage('trading', this)">
+      <i class="ti ti-trending-up"></i> <span>Trading</span>
+    </button>
+    <button class="nav-item" onclick="showPage('trading-charts', this)">
+      <i class="ti ti-chart-candle"></i> <span>Resultados</span>
+    </button>
+    <div class="nav-sep"></div>
+    <button class="nav-item" onclick="exportJSON()">
+      <i class="ti ti-download"></i> <span>Exportar</span>
+    </button>
+    <button class="nav-item" onclick="document.getElementById('import-input').click()">
+      <i class="ti ti-upload"></i> <span>Importar</span>
+    </button>
+    <input type="file" id="import-input" accept=".json" style="display:none" onchange="importJSON(event)">
+  </nav>
+
+  <main class="main">
+
+    <!-- ═══ HOJE ═══ -->
+    <div class="page active" id="page-hoje">
+      <div class="date-nav">
+        <button onclick="changeDate(-1)" aria-label="Dia anterior"><i class="ti ti-chevron-left"></i></button>
+        <span class="date-label" id="date-label"></span>
+        <button onclick="changeDate(1)" id="btn-next" aria-label="Próximo dia"><i class="ti ti-chevron-right"></i></button>
+      </div>
+      <div class="weekday-label" id="weekday-label"></div>
+
+      <p class="section-title">Métricas</p>
+      <div class="metric-grid">
+        <div class="metric-card" id="card-sono" onclick="openEdit('sono')">
+          <p class="metric-label"><i class="ti ti-moon"></i> Sono</p>
+          <p class="metric-value" id="val-sono">—</p>
+          <p class="metric-unit">horas</p>
+        </div>
+        <div class="metric-card" id="card-humor" onclick="openEdit('humor')">
+          <p class="metric-label"><i class="ti ti-mood-smile"></i> Humor</p>
+          <p class="metric-value" id="val-humor">—</p>
+          <p class="metric-unit">/10</p>
+        </div>
+        <div class="metric-card" id="card-ansiedade" onclick="openEdit('ansiedade')">
+          <p class="metric-label"><i class="ti ti-brain"></i> Ansiedade</p>
+          <p class="metric-value" id="val-ansiedade">—</p>
+          <p class="metric-unit">/10</p>
+        </div>
+      </div>
+
+      <div class="edit-panel" id="edit-panel" style="display:none">
+        <p class="section-title" id="edit-title"></p>
+        <div id="edit-sono-block">
+          <div class="edit-row">
+            <span class="edit-lbl">Horas de sono</span>
+            <input type="range" id="r-sono" min="0" max="12" step="0.5" value="7" oninput="updVal('sono')">
+            <span class="edit-val" id="rv-sono">7h</span>
+          </div>
+        </div>
+        <div id="edit-humor-block">
+          <div class="edit-row">
+            <span class="edit-lbl">Humor</span>
+            <input type="range" id="r-humor" min="1" max="10" step="1" value="5" oninput="updVal('humor')">
+            <span class="edit-val" id="rv-humor">5</span>
+          </div>
+        </div>
+        <div id="edit-ansiedade-block">
+          <div class="edit-row">
+            <span class="edit-lbl">Ansiedade</span>
+            <input type="range" id="r-ansiedade" min="1" max="10" step="1" value="5" oninput="updVal('ansiedade')">
+            <span class="edit-val" id="rv-ansiedade">5</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-save" onclick="saveEntry()">Salvar</button>
+          <button class="btn-cancel" onclick="closeEdit()">Cancelar</button>
+        </div>
+      </div>
+
+      <p class="section-title">Atividades</p>
+      <div class="activity-grid">
+        <div class="act-card" id="card-natacao" onclick="toggleActivity('natacao')" role="button" aria-label="Marcar natação">
+<svg fill="#ffffff" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64px" height="64px" viewBox="0 0 497.359 497.36" xml:space="preserve"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <g> <g> <circle cx="386.559" cy="206.234" r="80.895"></circle> <path d="M212.304,221.333l-101.292,72.561c4.385-0.899,9.206-1.451,14.585-1.451c24.277,0,37.733,10.773,46.638,17.902 c6.524,5.226,8.722,6.984,15.527,6.984c6.806,0,9.004-1.76,15.529-6.984c8.904-7.129,22.361-17.902,46.639-17.902 c24.276,0,37.733,10.773,46.639,17.902c6.525,5.226,8.725,6.984,15.531,6.984c6.805,0,9.004-1.76,15.529-6.984 c2.967-2.375,6.457-5.154,10.67-7.806l-70.828-119.685l-96.774-72.232l-110.56,31.361L46.23,205.774l114.974-22.583 L212.304,221.333z"></path> <path d="M450.717,329.981c-6.525,5.225-8.727,6.984-15.535,6.984s-9.008-1.761-15.535-6.984 c-8.904-7.129-22.363-17.902-46.641-17.902s-37.734,10.773-46.639,17.902c-6.523,5.225-8.723,6.984-15.529,6.984 c-6.809,0-9.004-1.761-15.531-6.984c-8.904-7.129-22.361-17.902-46.639-17.902c-24.277,0-37.733,10.773-46.638,17.902 c-6.524,5.225-8.722,6.984-15.529,6.984c-6.806,0-9.003-1.761-15.527-6.984c-8.905-7.129-22.361-17.902-46.638-17.902 c-24.277,0-37.734,10.773-46.639,17.902c-6.525,5.225-8.723,6.984-15.53,6.984c-6.806,0-9.004-1.761-15.529-6.984 C37.734,322.852,24.277,312.079,0,312.079v49.773c6.806,0,9.004,1.76,15.529,6.982c8.904,7.131,22.361,17.903,46.638,17.903 c24.278,0,37.734-10.772,46.639-17.902c6.524-5.225,8.723-6.983,15.53-6.983c6.806,0,9.004,1.76,15.528,6.982 c8.904,7.131,22.361,17.903,46.638,17.903c24.277,0,37.733-10.772,46.638-17.903c6.525-5.224,8.723-6.982,15.529-6.982 c6.808,0,9.005,1.76,15.53,6.983c8.904,7.13,22.361,17.902,46.641,17.902c24.275,0,37.732-10.772,46.637-17.903 c6.525-5.224,8.723-6.982,15.531-6.982s9.008,1.761,15.533,6.983c8.904,7.13,22.363,17.902,46.643,17.902 s37.736-10.772,46.641-17.902c6.527-5.224,8.727-6.983,15.535-6.983v-49.773C473.08,312.078,459.623,322.852,450.717,329.981z"></path> </g> </g> </g></svg>
+          <span>Natação</span>
+        </div>
+        <div class="act-card" id="card-academia" onclick="toggleActivity('academia')" role="button" aria-label="Marcar academia">
+          <i class="ti ti-barbell" style="font-size:64px"></i><span>Academia</span>
+        </div>
+      </div>
+
+      <div class="notes-block">
+        <p class="section-title"><i class="ti ti-notes"></i> Anotações</p>
+        <textarea id="notes-area" placeholder="Observações do dia..."></textarea>
+        <p class="notes-hint" id="notes-hint">Salvo automaticamente</p>
+      </div>
+    </div>
+
+    <!-- ═══ GRÁFICOS ═══ -->
+    <div class="page" id="page-graficos">
+      <p class="page-header">Gráficos</p>
+      <div class="tabs">
+        <button class="tab active" onclick="setWellnessView('semana', this)">7 dias</button>
+        <button class="tab" onclick="setWellnessView('mes', this)">30 dias</button>
+      </div>
+      <div class="legend-row">
+        <span><span class="leg-dot" style="background:#2a78d6"></span>Sono</span>
+        <span><span class="leg-dot" style="background:#1baf7a"></span>Humor</span>
+        <span><span class="leg-dot" style="background:#e34948"></span>Ansiedade</span>
+      </div>
+      <div class="chart-block">
+        <div style="position:relative;width:100%;height:280px;">
+          <canvas id="chart1"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ ATIVIDADES ═══ -->
+    <div class="page" id="page-atividades">
+      <p class="page-header">Atividades</p>
+
+      <p class="section-title">Esta semana</p>
+      <div class="act-summary-grid">
+        <div class="act-summary-card">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <i class="ti ti-swim" style="color:#2a78d6;font-size:18px"></i>
+            <span style="font-size:13px;font-weight:500;color:var(--text-primary)">Natação</span>
+          </div>
+          <div class="act-summary-num" id="swim-week-count">0</div>
+          <div class="act-summary-sub">de 2 sessões esperadas (seg/qua)</div>
+          <div class="act-goal-bar-wrap"><div class="act-goal-bar" id="swim-bar" style="background:#2a78d6;width:0%"></div></div>
+        </div>
+        <div class="act-summary-card">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <i class="ti ti-barbell" style="color:#4a3aa7;font-size:18px"></i>
+            <span style="font-size:13px;font-weight:500;color:var(--text-primary)">Academia</span>
+          </div>
+          <div class="act-summary-num" id="gym-week-count">0</div>
+          <div class="act-summary-sub" id="gym-week-sub">meta: 3–4 vezes/semana</div>
+          <div class="act-goal-bar-wrap"><div class="act-goal-bar" id="gym-bar" style="background:#4a3aa7;width:0%"></div></div>
+        </div>
+      </div>
+
+      <p class="section-title" style="margin-bottom:6px">Últimas 4 semanas</p>
+      <div id="act-weeks-container"></div>
+    </div>
+
+    <!-- ═══ TRADING ═══ -->
+    <div class="page" id="page-trading">
+      <div class="trading-date-nav">
+        <button onclick="changeTradingDate(-1)"><i class="ti ti-chevron-left"></i></button>
+        <div style="flex:1;text-align:center">
+          <div class="trading-date-label" id="trading-date-label"></div>
+          <div class="trading-date-weekday" id="trading-date-weekday"></div>
+        </div>
+        <button onclick="changeTradingDate(1)" id="trading-btn-next"><i class="ti ti-chevron-right"></i></button>
+      </div>
+
+      <!-- RESUMO DO DIA -->
+      <div class="trade-day-summary">
+        <div class="tds-card" style="display:flex">
+              <div class="trade-row-badge">
+                <span class="badge-win">WIN</span>
+              </div>
+          <div style="display:flex flex-direction:column">
+          <div class="tds-val" id="tds-opsWIN">0</div>
+          <div class="tds-lbl">Operações</div>
+          </div>
+        </div>
+        <div class="tds-card">
+          <div class="tds-val" id="tds-ptsWIN">0</div>
+          <div class="tds-lbl">Pontos totais</div>
+        </div>
+        <div class="tds-card">
+          <div class="tds-val" id="tds-rsWIN">R$ 0</div>
+          <div class="tds-lbl">Resultado R$</div>
+        </div>
+      </div>
+
+      <div class="trade-day-summary">
+        <div class="tds-card" style="display:flex">
+              <div class="trade-row-badge">
+                <span class="badge-wdo">WDO</span>
+              </div>
+          <div style="display:flex flex-direction:column">
+          <div class="tds-val" id="tds-opsWDO">0</div>
+          <div class="tds-lbl">Operações</div>
+          </div>
+        </div>
+        <div class="tds-card">
+          <div class="tds-val" id="tds-ptsWDO">0</div>
+          <div class="tds-lbl">Pontos totais</div>
+        </div>
+        <div class="tds-card">
+          <div class="tds-val" id="tds-rsWDO">R$ 0</div>
+          <div class="tds-lbl">Resultado R$</div>
+        </div>
+      </div>
+
+      <!-- LISTA DE TRADES -->
+      <div id="trade-list" class="trade-list"></div>
+
+      <!-- FORMULÁRIO -->
+      <div class="trade-form">
+        <p class="section-title">Nova operação</p>
+        <div class="trade-form-grid">
+          <div class="trade-form-group">
+            <label class="trade-label" for="t-ativo">Ativo</label>
+            <select id="t-ativo" class="trade-input" onchange="updateTradeCalc()">
+              <option value="WDO">WDO</option>
+              <option value="WIN">WIN</option>
+            </select>
+          </div>
+          <div class="trade-form-group">
+            <label class="trade-label" for="t-lado">Lado</label>
+            <select id="t-lado" class="trade-input">
+              <option value="C">Comprado (C)</option>
+              <option value="V">Vendido (V)</option>
+            </select>
+          </div>
+          <div class="trade-form-group">
+            <label class="trade-label" for="t-entrada">Entrada</label>
+            <input type="number" id="t-entrada" class="trade-input" placeholder="ex: 5.247,5" step="0.5" oninput="updateTradeCalc()">
+          </div>
+          <div class="trade-form-group">
+            <label class="trade-label" for="t-saida">Saída</label>
+            <input type="number" id="t-saida" class="trade-input" placeholder="ex: 5.253,0" step="0.5" oninput="updateTradeCalc()">
+          </div>
+          <div class="trade-form-group">
+            <label class="trade-label" for="t-h-entrada">Horário entrada</label>
+            <input type="time" id="t-h-entrada" class="trade-input" step="1" oninput="updateTradeCalc()">
+          </div>
+          <div class="trade-form-group">
+            <label class="trade-label" for="t-h-saida">Horário saída</label>
+            <input type="time" id="t-h-saida" class="trade-input" step="1" oninput="updateTradeCalc()">
+          </div>
+          <div class="trade-form-group">
+            <label class="trade-label" for="t-contratos">Contratos</label>
+            <input type="number" id="t-contratos" class="trade-input" value="1" min="1" step="1" oninput="updateTradeCalc()">
+          </div>
+        </div>
+
+        <div class="trade-form-group full"><label class="trade-label">Nível de ansiedade</label><div style="display:flex;gap:12px;align-items:center"><input type="range" id="t-ansiedade" min="1" max="10" value="5" oninput="document.getElementById('t-ansiedade-val').textContent=this.value+'/10'" style="flex:1"><span id="t-ansiedade-val">5/10</span></div></div><div class="trade-form-group full"><label class="trade-label">Descrição do trade</label><textarea id="t-descricao" class="trade-input" rows="5"></textarea></div>
+<!-- CÁLCULO EM TEMPO REAL -->
+        <div class="trade-calc-row">
+          <div class="trade-calc-pill">
+            <div class="trade-calc-val" id="calc-pts">—</div>
+            <div class="trade-calc-lbl">Pontos</div>
+          </div>
+          <div class="trade-calc-pill">
+            <div class="trade-calc-val" id="calc-rs">—</div>
+            <div class="trade-calc-lbl">Resultado R$</div>
+          </div>
+          <div class="trade-calc-pill">
+            <div class="trade-calc-val" id="calc-dur">—</div>
+            <div class="trade-calc-lbl">Duração</div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-save" onclick="saveTrade()">Registrar</button>
+          <button class="btn-cancel" onclick="clearTradeForm()">Limpar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TRADING CHARTS ═══ -->
+    <div class="page" id="page-trading-charts">
+      <p class="page-header">Resultados Trading</p>
+      <div class="tabs">
+        <button class="tab active" onclick="setTradingView('semana', this)">7 dias</button>
+        <button class="tab" onclick="setTradingView('mes', this)">30 dias</button>
+        <button class="tab" onclick="setTradingView('tudo', this)">Tudo</button>
+      </div>
+
+      <div class="tr-kpi-grid">
+        <div class="tr-kpi"><div class="tr-kpi-val" id="kpi-total-rs">R$ 0</div><div class="tr-kpi-lbl">Resultado total</div></div>
+        <div class="tr-kpi"><div class="tr-kpi-val" id="kpi-ops">0</div><div class="tr-kpi-lbl">Operações</div></div>
+        <div class="tr-kpi"><div class="tr-kpi-val" id="kpi-win-rate">0%</div><div class="tr-kpi-lbl">Taxa de acerto</div></div>
+      </div>
+
+      <div class="legend-row">
+        <span><span class="leg-dot" style="background:#2a78d6"></span>WDO</span>
+        <span><span class="leg-dot" style="background:#7c3aed"></span>WIN</span>
+      </div>
+      <div class="chart-block" style="margin-bottom:12px">
+        <p style="font-size:11px;color:var(--text-muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em;font-weight:500">Resultado diário (R$)</p>
+        <div style="position:relative;width:100%;height:220px;"><canvas id="chart-tr-daily"></canvas></div>
+      </div>
+      <div class="chart-block">
+        <p style="font-size:11px;color:var(--text-muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em;font-weight:500">Resultado acumulado (R$)</p>
+        <div style="position:relative;width:100%;height:200px;"><canvas id="chart-tr-cumul"></canvas></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
