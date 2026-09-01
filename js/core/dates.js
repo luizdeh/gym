@@ -19,3 +19,9 @@ export function getDates(n, base) {
   for (let i=n-1;i>=0;i--) out.push(offsetDate(base,-i));
   return out;
 }
+
+export function daysBetween(a, b) {
+  const da = new Date(a+'T12:00:00');
+  const db = new Date(b+'T12:00:00');
+  return Math.round((db - da) / 86400000);
+}

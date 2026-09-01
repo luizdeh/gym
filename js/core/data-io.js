@@ -1,10 +1,23 @@
-import { loadData, saveData, loadTrades, saveTrades } from './storage.js';
+import {
+  loadData, saveData, loadTrades, saveTrades,
+  loadMeds, saveMeds, loadCar, saveCar, loadTherapy, saveTherapy, loadPayments, savePayments,
+} from './storage.js';
 import { todayStr } from './dates.js';
 import { showToast } from './toast.js';
 import { renderCards } from '../dashboard/today.js';
+import { renderRegistros } from '../registros/registros.js';
+
+function mergeById(existing, incoming) {
+  const map = new Map(existing.map(r => [r.id, r]));
+  incoming.forEach(r => map.set(r.id, r));
+  return [...map.values()];
+}
 
 export function exportJSON() {
-  const bundle = { wellness: loadData(), trading: loadTrades() };
+  const bundle = {
+    wellness: loadData(), trading: loadTrades(),
+    meds: loadMeds(), car: loadCar(), therapy: loadTherapy(), payments: loadPayments(),
+  };
   const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
   const url  = URL.createObjectURL(blob);
   const a    = document.createElement('a');
@@ -18,15 +31,19 @@ export function importJSON(e) {
   reader.onload = ev => {
     try {
       const raw = JSON.parse(ev.target.result);
-      // Support both old format (flat wellness) and new bundle format
-      if (raw.wellness || raw.trading) {
+      const isBundle = raw.wellness || raw.trading || raw.meds || raw.car || raw.therapy || raw.payments;
+      if (isBundle) {
         if (raw.wellness) saveData(Object.assign({}, loadData(), raw.wellness));
         if (raw.trading)  saveTrades(Object.assign({}, loadTrades(), raw.trading));
+        if (raw.meds)     saveMeds(mergeById(loadMeds(), raw.meds));
+        if (raw.car)      saveCar(mergeById(loadCar(), raw.car));
+        if (raw.therapy)  saveTherapy(mergeById(loadTherapy(), raw.therapy));
+        if (raw.payments) savePayments(mergeById(loadPayments(), raw.payments));
       } else {
         // Legacy: assume it's wellness data
         saveData(Object.assign({}, loadData(), raw));
       }
-      renderCards(); showToast('Importado com sucesso!');
+      renderCards(); renderRegistros(); showToast('Importado com sucesso!');
     } catch(err) { showToast('Erro: arquivo inválido.', true); }
   };
   reader.readAsText(file); e.target.value = '';

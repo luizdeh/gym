@@ -187,6 +187,42 @@ select.trade-input { cursor: pointer; }
 .tr-kpi-val.neg { color: var(--red); }
 .tr-kpi-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 2px; }
 
+/* ─── REGISTROS PAGE ─── */
+.reg-tab-content { display: none; }
+.reg-tab-content.active { display: block; }
+
+.ledger-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 1rem; }
+.ledger-stat { background: var(--surface-2); border-radius: 12px; padding: 12px 14px; border: 0.5px solid var(--border); }
+.ledger-stat-val { font-size: 18px; font-weight: 500; color: var(--text-primary); }
+.ledger-stat-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 2px; }
+
+.ledger-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.ledger-row { background: var(--surface-2); border-radius: 10px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; border: 0.5px solid var(--border); }
+.ledger-row-main { flex: 1; min-width: 0; }
+.ledger-row-title { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+.ledger-row-tag { font-size: 11px; color: var(--text-muted); font-weight: 400; }
+.ledger-row-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.ledger-row-val { font-size: 14px; font-weight: 500; color: var(--text-primary); white-space: nowrap; }
+.ledger-empty { font-size: 13px; color: var(--text-muted); text-align: center; padding: 1rem 0; }
+
+.ledger-add-btn { display: flex; align-items: center; gap: 6px; background: transparent; border: 0.5px dashed var(--border-strong); border-radius: var(--radius); padding: 8px 14px; font-size: 13px; color: var(--text-secondary); cursor: pointer; font-family: var(--font-sans); width: 100%; justify-content: center; margin-bottom: 10px; transition: background 0.12s, border-color 0.12s; }
+.ledger-add-btn:hover { background: var(--surface-1); border-color: var(--text-muted); }
+.ledger-form { background: var(--surface-2); border: 0.5px solid var(--border-strong); border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1.25rem; }
+
+.pay-card { background: var(--surface-2); border-radius: 12px; padding: 12px 14px; border: 0.5px solid var(--border); margin-bottom: 8px; }
+.pay-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.pay-badge { font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 5px; white-space: nowrap; text-transform: uppercase; letter-spacing: 0.03em; }
+.pay-badge-ok { background: rgba(15,110,86,0.15); color: var(--green); }
+.pay-badge-soon { background: rgba(212,152,15,0.15); color: #b8860b; }
+.pay-badge-overdue { background: rgba(192,57,43,0.15); color: var(--red); }
+.pay-card-hist { font-size: 11px; color: var(--text-muted); margin-top: 8px; }
+.pay-card-actions { display: flex; gap: 8px; margin-top: 10px; }
+.pay-card-actions .btn-save { padding: 6px 12px; font-size: 12px; }
+
+.due-banner { font-size: 12px; padding: 8px 12px; border-radius: var(--radius); margin-bottom: 1rem; text-align: center; }
+.due-banner-soon { background: rgba(212,152,15,0.12); color: #b8860b; }
+.due-banner-overdue { background: rgba(192,57,43,0.12); color: var(--red); }
+
 @media (max-width: 600px) {
   .sidebar { width: 56px; }
   .sidebar-logo, .nav-item span { display: none; }

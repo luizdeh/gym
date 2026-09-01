@@ -12,6 +12,8 @@ import {
 } from './trading/trading.js';
 import { setTradingView } from './trading/charts.js';
 
+import { initRegistros, setRegistrosTab } from './registros/registros.js';
+
 // Bridge for the inline onclick="" / oninput="" attributes still used in index.html
 Object.assign(window, {
   showPage, exportJSON, importJSON,
@@ -19,8 +21,10 @@ Object.assign(window, {
   setWellnessView,
   updateTradeCalc, saveTrade, deleteTrade, clearTradeForm, changeTradingDate,
   setTradingView,
+  setRegistrosTab,
 });
 
+initRegistros();
 initNotesAutosave();
 renderCards();
 updateTradeCalc();

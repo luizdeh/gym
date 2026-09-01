@@ -29,6 +29,9 @@
     <button class="nav-item" onclick="showPage('trading-charts', this)">
       <i class="ti ti-chart-candle"></i> <span>Resultados</span>
     </button>
+    <button class="nav-item" onclick="showPage('registros', this)">
+      <i class="ti ti-list-details"></i> <span>Registros</span>
+    </button>
     <div class="nav-sep"></div>
     <button class="nav-item" onclick="exportJSON()">
       <i class="ti ti-download"></i> <span>Exportar</span>
@@ -49,6 +52,7 @@
         <button onclick="changeDate(1)" id="btn-next" aria-label="Próximo dia"><i class="ti ti-chevron-right"></i></button>
       </div>
       <div class="weekday-label" id="weekday-label"></div>
+      <div class="due-banner" id="due-banner" style="display:none"></div>
 
       <p class="section-title">Métricas</p>
       <div class="metric-grid">
@@ -311,6 +315,21 @@
         <p style="font-size:11px;color:var(--text-muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em;font-weight:500">Resultado acumulado (R$)</p>
         <div style="position:relative;width:100%;height:200px;"><canvas id="chart-tr-cumul"></canvas></div>
       </div>
+    </div>
+
+    <!-- ═══ REGISTROS ═══ -->
+    <div class="page" id="page-registros">
+      <p class="page-header">Registros</p>
+      <div class="tabs">
+        <button class="tab active" onclick="setRegistrosTab('meds', this)">Medicação</button>
+        <button class="tab" onclick="setRegistrosTab('car', this)">Carro</button>
+        <button class="tab" onclick="setRegistrosTab('payments', this)">Pagamentos</button>
+        <button class="tab" onclick="setRegistrosTab('therapy', this)">Terapia</button>
+      </div>
+      <div class="reg-tab-content active" id="reg-meds"></div>
+      <div class="reg-tab-content" id="reg-car"></div>
+      <div class="reg-tab-content" id="reg-payments"></div>
+      <div class="reg-tab-content" id="reg-therapy"></div>
     </div>
 
   </main>
