@@ -189,7 +189,7 @@ select.trade-input { cursor: pointer; }
 
 /* ─── REGISTROS PAGE ─── */
 #page-registros .tabs { gap: 8px; }
-#page-registros .tabs .tab { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 18px; }
+#page-registros .tabs .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 10px 8px; width: 92px; }
 #page-registros .tabs .tab i { font-size: 22px; }
 
 .reg-tab-content { display: none; }
