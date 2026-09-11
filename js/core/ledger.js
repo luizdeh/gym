@@ -6,6 +6,7 @@ import { showToast } from './toast.js';
 // its own controller since it's shaped around due dates, not a plain log.
 export function createLedger(cfg) {
   const p = cfg.key;
+  let editingId = null;
 
   function chronological() {
     return [...cfg.load()].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
@@ -42,8 +43,14 @@ export function createLedger(cfg) {
   }
 
   function clearForm() {
+    editingId = null;
     document.getElementById(`${p}-f-date`).value = todayStr();
     cfg.fields.forEach(f => { document.getElementById(`${p}-f-${f.id}`).value = ''; });
+  }
+
+  function fillForm(rec) {
+    document.getElementById(`${p}-f-date`).value = rec.date;
+    cfg.fields.forEach(f => { document.getElementById(`${p}-f-${f.id}`).value = rec[f.id] ?? ''; });
   }
 
   function toggleForm() {
@@ -53,21 +60,35 @@ export function createLedger(cfg) {
     if (opening) clearForm();
   }
 
-  function addRecord() {
+  function editRecord(id) {
+    const rec = cfg.load().find(r => r.id === id);
+    if (!rec) return;
+    editingId = id;
+    fillForm(rec);
+    document.getElementById(`${p}-form`).style.display = '';
+  }
+
+  function saveRecord() {
     const date = document.getElementById(`${p}-f-date`).value;
     if (!date) { showToast('Escolha uma data.', true); return; }
-    const rec = { id: Date.now(), date };
+    const rec = { id: editingId ?? Date.now(), date };
     for (const f of cfg.fields) {
       const raw = document.getElementById(`${p}-f-${f.id}`).value.trim();
       if (f.required && !raw) { showToast(`Preencha "${f.label}".`, true); return; }
       rec[f.id] = f.type === 'number' ? (raw === '' ? null : parseFloat(raw)) : raw;
     }
     const data = cfg.load();
-    data.push(rec);
+    const wasEditing = editingId != null;
+    if (wasEditing) {
+      const idx = data.findIndex(r => r.id === editingId);
+      if (idx !== -1) data[idx] = rec;
+    } else {
+      data.push(rec);
+    }
     cfg.save(data);
     toggleForm();
     render();
-    showToast('Registrado!');
+    showToast(wasEditing ? 'Atualizado!' : 'Registrado!');
   }
 
   function deleteRecord(id) {
@@ -114,7 +135,8 @@ export function createLedger(cfg) {
       const btn = e.target.closest('[data-action]');
       if (!btn) return;
       if (btn.dataset.action === 'toggle') toggleForm();
-      else if (btn.dataset.action === 'add') addRecord();
+      else if (btn.dataset.action === 'add') saveRecord();
+      else if (btn.dataset.action === 'edit') editRecord(Number(btn.dataset.id));
       else if (btn.dataset.action === 'delete') deleteRecord(Number(btn.dataset.id));
     });
     document.getElementById(`${p}-f-date`).value = todayStr();

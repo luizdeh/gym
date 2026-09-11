@@ -24,6 +24,10 @@
       <i class="ti ti-calendar-stats"></i> <span>Atividades</span>
     </button>
     <div class="nav-sep"></div>
+    <button class="nav-item" data-page="pagamentos" onclick="showPage('pagamentos', this)">
+      <i class="ti ti-calendar-due"></i> <span>Pagamentos</span>
+    </button>
+    <div class="nav-sep"></div>
     <button class="nav-item" onclick="showPage('registros', this)">
       <i class="ti ti-list-details"></i> <span>Registros</span>
     </button>
@@ -54,7 +58,6 @@
         <button onclick="changeDate(1)" id="btn-next" aria-label="Próximo dia"><i class="ti ti-chevron-right"></i></button>
       </div>
       <div class="weekday-label" id="weekday-label"></div>
-      <div class="due-banner" id="due-banner" style="display:none"></div>
 
       <p class="section-title">Métricas</p>
       <div class="metric-grid">
@@ -120,6 +123,8 @@
         <textarea id="notes-area" placeholder="Observações do dia..."></textarea>
         <p class="notes-hint" id="notes-hint">Salvo automaticamente</p>
       </div>
+
+      <div class="due-reminders" id="due-reminders"></div>
     </div>
 
     <!-- ═══ GRÁFICOS ═══ -->
@@ -325,13 +330,24 @@
       <div class="tabs">
         <button class="tab active" onclick="setRegistrosTab('meds', this)"><i class="ti ti-pill"></i><span>Medicação</span></button>
         <button class="tab" onclick="setRegistrosTab('car', this)"><i class="ti ti-car"></i><span>Carro</span></button>
-        <button class="tab" onclick="setRegistrosTab('payments', this)"><i class="ti ti-calendar-due"></i><span>Pagamentos</span></button>
         <button class="tab" onclick="setRegistrosTab('therapy', this)"><i class="ti ti-heart-handshake"></i><span>Terapia</span></button>
       </div>
       <div class="reg-tab-content active" id="reg-meds"></div>
       <div class="reg-tab-content" id="reg-car"></div>
-      <div class="reg-tab-content" id="reg-payments"></div>
       <div class="reg-tab-content" id="reg-therapy"></div>
+    </div>
+
+    <!-- ═══ PAGAMENTOS ═══ -->
+    <div class="page" id="page-pagamentos">
+      <div class="page-header-row">
+        <p class="page-header">Pagamentos</p>
+        <div class="page-header-actions">
+          <button class="btn-tags" onclick="toggleTagsPanel()" title="Gerenciar tags">TAGS</button>
+          <button class="icon-btn" onclick="toggleNewPayment()" title="Novo pagamento periódico"><i class="ti ti-plus"></i></button>
+        </div>
+      </div>
+      <div id="tags-panel"></div>
+      <div id="pagamentos-content"></div>
     </div>
 
   </main>

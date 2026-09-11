@@ -56,6 +56,13 @@ body { font-family: var(--font-sans); background: var(--surface-0); color: var(-
 /* TYPOGRAPHY */
 .section-title { font-size: 11px; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 10px; }
 .page-header { font-size: 18px; font-weight: 500; color: var(--text-primary); margin: 0 0 1.25rem; }
+.page-header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+.page-header-row .page-header { margin-bottom: 0; }
+.icon-btn { background: transparent; border: 0.5px solid var(--border-strong); border-radius: var(--radius); width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-secondary); font-size: 15px; transition: background 0.12s, color 0.12s; }
+.icon-btn:hover { background: var(--surface-1); color: var(--text-primary); }
+.page-header-actions { display: flex; align-items: center; gap: 16px; }
+.btn-tags { background: transparent; border: 0.5px solid var(--border-strong); border-radius: var(--radius); height: 30px; padding: 0 12px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); cursor: pointer; font-family: var(--font-sans); transition: background 0.12s, color 0.12s; }
+.btn-tags:hover { background: var(--surface-1); color: var(--text-primary); }
 
 /* DATE NAV */
 .date-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 0.5rem; }
@@ -178,6 +185,8 @@ select.trade-input { cursor: pointer; }
 .trade-row-money { font-size: 11px; color: var(--text-muted); }
 .trade-row-del { background: transparent; border: none; cursor: pointer; color: var(--text-muted); font-size: 16px; padding: 2px 4px; border-radius: 5px; }
 .trade-row-del:hover { color: var(--red); background: rgba(192,57,43,0.08); }
+.trade-row-edit { background: transparent; border: none; cursor: pointer; color: var(--text-muted); font-size: 16px; padding: 2px 4px; border-radius: 5px; }
+.trade-row-edit:hover { color: var(--text-primary); background: var(--surface-1); }
 
 /* TRADING CHARTS PAGE */
 .tr-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 1.25rem; }
@@ -213,19 +222,70 @@ select.trade-input { cursor: pointer; }
 .ledger-add-btn:hover { background: var(--surface-1); border-color: var(--text-muted); }
 .ledger-form { background: var(--surface-2); border: 0.5px solid var(--border-strong); border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1.25rem; }
 
-.pay-card { background: var(--surface-2); border-radius: 12px; padding: 12px 14px; border: 0.5px solid var(--border); margin-bottom: 8px; }
-.pay-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.pay-badge { font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 5px; white-space: nowrap; text-transform: uppercase; letter-spacing: 0.03em; }
+.pay-card { background: var(--surface-2); border-radius: 12px; padding: 12px 14px; border: 0.5px solid var(--border); margin-bottom: 8px; transition: box-shadow 0.2s; display: flex; align-items: stretch; gap: 14px; }
+.pay-card:not(.pay-form-card) { cursor: pointer; }
+.pay-card-flash { animation: pay-card-flash 1.5s ease-out; }
+.pay-card-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pay-card-tags { align-self: flex-end; flex-shrink: 0; max-width: 90px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.tag-chip { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.pay-btn-pagar { align-self: flex-start; flex-shrink: 0; width: 130px; text-align: center; background: transparent; border: 0.5px solid var(--border-strong); border-radius: var(--radius); padding: 4px 10px; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); cursor: pointer; font-family: var(--font-sans); white-space: nowrap; transition: background 0.12s, color 0.12s; }
+.pay-btn-pagar:hover { background: var(--surface-1); color: var(--text-primary); }
+.pay-pagar-confirm { align-self: flex-start; flex-shrink: 0; width: 130px; display: flex; flex-direction: column; gap: 6px; }
+.pay-pagar-confirm .trade-input { width: 100%; font-size: 11px; padding: 4px 6px; }
+.pay-pagar-actions { display: flex; justify-content: space-between; align-items: center; }
+.pay-pagar-actions .btn-save { padding: 4px 10px; font-size: 11px; }
+.pay-pagar-actions .trade-row-del { font-size: 14px; }
+.pay-card-comment { flex: 0 0 25%; max-width: 25%; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; font-style: italic; color: var(--text-secondary); line-height: 1.4; border-left: 0.5px solid var(--border); border-right: 0.5px solid var(--border); padding: 4px 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pay-card-side { flex: 0 0 130px; width: 130px; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 8px; }
+.pay-badge { font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 5px; white-space: nowrap; text-transform: uppercase; letter-spacing: 0.03em; text-align: center; }
 .pay-badge-ok { background: rgba(15,110,86,0.15); color: var(--green); }
 .pay-badge-soon { background: rgba(212,152,15,0.15); color: #b8860b; }
 .pay-badge-overdue { background: rgba(192,57,43,0.15); color: var(--red); }
-.pay-card-hist { font-size: 11px; color: var(--text-muted); margin-top: 8px; }
-.pay-card-actions { display: flex; gap: 8px; margin-top: 10px; }
-.pay-card-actions .btn-save { padding: 6px 12px; font-size: 12px; }
+.pay-card-hist-label { font-size: 10px; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin: 8px 0 4px; }
+.pay-card-hist { display: flex; flex-direction: column; gap: 2px; border-radius: 8px; overflow: hidden; }
+.pay-hist-row { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-secondary); padding: 4px 8px; }
+.pay-hist-row:nth-child(odd) { background: var(--surface-1); }
+.pay-hist-undo { background: transparent; border: none; cursor: pointer; color: var(--text-muted); font-size: 15px; padding: 2px 4px; border-radius: 5px; }
+.pay-hist-undo:hover { color: var(--text-primary); background: rgba(128,128,128,0.18); }
 
-.due-banner { font-size: 12px; padding: 8px 12px; border-radius: var(--radius); margin-bottom: 1rem; text-align: center; }
-.due-banner-soon { background: rgba(212,152,15,0.12); color: #b8860b; }
-.due-banner-overdue { background: rgba(192,57,43,0.12); color: var(--red); }
+.tags-panel-box { background: var(--surface-2); border: 0.5px solid var(--border-strong); border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1.25rem; }
+.tags-panel-list { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+.tag-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 4px; }
+.tag-row-actions { display: flex; gap: 6px; }
+.tag-form { display: flex; flex-direction: column; gap: 10px; padding: 8px 4px; }
+.tag-color-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag-swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
+.tag-swatch.selected { border-color: var(--text-primary); }
+.tag-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-chip-pick { border: none; cursor: pointer; opacity: 0.4; transition: opacity 0.12s, box-shadow 0.12s; }
+.tag-chip-pick.selected { opacity: 1; box-shadow: 0 0 0 2px var(--text-primary) inset; }
+.pay-card-actions { display: flex; gap: 8px; justify-content: center; }
+.pay-form-card { display: block; cursor: default; }
+
+.due-reminders { display: flex; flex-direction: column; gap: 8px; margin-top: 1.25rem; }
+.due-item { display: flex; align-items: center; gap: 8px; border-radius: var(--radius); cursor: pointer; font-family: var(--font-sans); border: 0.5px solid transparent; transition: transform 0.12s; }
+.due-item:hover { transform: translateY(-1px); }
+.due-item-name { font-weight: 500; }
+.due-item-label { margin-left: auto; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; opacity: 0.85; white-space: nowrap; }
+
+.due-item-soon { padding: 8px 12px; font-size: 12px; background: rgba(212,152,15,0.10); color: #b8860b; border-color: rgba(212,152,15,0.2); }
+.due-item-soon i { font-size: 14px; }
+
+.due-item-due, .due-item-overdue { padding: 14px 18px; font-size: 15px; font-weight: 500; border-radius: 12px; }
+.due-item-due i, .due-item-overdue i { font-size: 22px; }
+
+.due-item-due { background: rgba(212,152,15,0.16); color: #b8860b; border-color: rgba(212,152,15,0.4); animation: due-item-pulse 2.2s ease-in-out infinite; }
+.due-item-overdue { background: rgba(192,57,43,0.14); color: var(--red); border-color: rgba(192,57,43,0.4); }
+
+@keyframes due-item-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(212,152,15,0.25); }
+  50% { box-shadow: 0 0 0 5px rgba(212,152,15,0.12); }
+}
+
+@keyframes pay-card-flash {
+  0% { box-shadow: 0 0 0 3px rgba(212,152,15,0.5); }
+  100% { box-shadow: 0 0 0 0 rgba(212,152,15,0); }
+}
 
 @media (max-width: 600px) {
   .sidebar { width: 56px; }

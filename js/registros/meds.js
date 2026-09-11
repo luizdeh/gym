@@ -11,7 +11,7 @@ function summary(records) {
       { label: 'Última compra', value: '—' },
     ];
   }
-  const avgPrice = records.reduce((s, r) => s + (r.preco || 0), 0) / records.length;
+  const avgPrice = records.reduce((s, r) => s + (r.preco || 0) + (r.manipulacao || 0), 0) / records.length;
   const gaps = [];
   for (let i = 1; i < records.length; i++) gaps.push(daysBetween(records[i - 1].date, records[i].date));
   const avgGap = gaps.length ? Math.round(gaps.reduce((s, v) => s + v, 0) / gaps.length) : null;
@@ -25,12 +25,15 @@ function summary(records) {
 }
 
 function rowHtml(r, prev) {
-  const perPill = r.quantidade ? r.preco / r.quantidade : null;
+  const total = (r.preco || 0) + (r.manipulacao || 0);
+  const perPill = r.quantidade ? total / r.quantidade : null;
   const gap = prev ? daysBetween(prev.date, r.date) : null;
   const sub = [
     fmtDate(r.date),
     r.quantidade ? r.quantidade + ' comprimidos' : null,
     perPill != null ? fmtBRL(perPill) + '/un' : null,
+    r.manipulacao ? 'manipulação ' + fmtBRL(r.manipulacao) : null,
+    r.dataInicio ? 'início do uso ' + fmtDate(r.dataInicio) : null,
     gap != null ? gap + 'd desde a compra anterior' : null,
   ].filter(Boolean).join(' · ');
   return `
@@ -39,7 +42,8 @@ function rowHtml(r, prev) {
         <div class="ledger-row-title">${r.nome || 'Medicação'} ${r.dosagem ? `<span class="ledger-row-tag">${r.dosagem}</span>` : ''}</div>
         <div class="ledger-row-sub">${sub}</div>
       </div>
-      <div class="ledger-row-val">${fmtBRL(r.preco || 0)}</div>
+      <div class="ledger-row-val">${fmtBRL(total)}</div>
+      <button class="trade-row-edit" data-action="edit" data-id="${r.id}" title="Editar"><i class="ti ti-pencil"></i></button>
       <button class="trade-row-del" data-action="delete" data-id="${r.id}" title="Remover"><i class="ti ti-trash"></i></button>
     </div>`;
 }
@@ -53,6 +57,8 @@ export const medsLedger = createLedger({
     { id: 'dosagem', label: 'Dosagem', type: 'text', placeholder: 'ex: 50mg' },
     { id: 'quantidade', label: 'Comprimidos na caixa', type: 'number', step: '1', min: '1' },
     { id: 'preco', label: 'Preço pago (R$)', type: 'number', step: '0.01', min: '0', required: true },
+    { id: 'manipulacao', label: 'Custo de manipulação (R$)', type: 'number', step: '0.01', min: '0', placeholder: 'ex: transformar em doses menores' },
+    { id: 'dataInicio', label: 'Início de uso deste lote', type: 'date' },
   ],
   summary,
   rowHtml,

@@ -30,6 +30,7 @@ function rowHtml(r) {
         <div class="ledger-row-sub">${fmtDate(r.date)}${r.notas ? ' · ' + r.notas : ''}</div>
       </div>
       <div class="ledger-row-val">${r.custo ? fmtBRL(r.custo) : '—'}</div>
+      <button class="trade-row-edit" data-action="edit" data-id="${r.id}" title="Editar"><i class="ti ti-pencil"></i></button>
       <button class="trade-row-del" data-action="delete" data-id="${r.id}" title="Remover"><i class="ti ti-trash"></i></button>
     </div>`;
 }

@@ -37,6 +37,7 @@ function rowHtml(r, prev) {
         <div class="ledger-row-sub">${sub}</div>
       </div>
       <div class="ledger-row-val">${fmtBRL(r.custo || 0)}</div>
+      <button class="trade-row-edit" data-action="edit" data-id="${r.id}" title="Editar"><i class="ti ti-pencil"></i></button>
       <button class="trade-row-del" data-action="delete" data-id="${r.id}" title="Remover"><i class="ti ti-trash"></i></button>
     </div>`;
 }

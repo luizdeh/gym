@@ -1,7 +1,7 @@
 import { loadData, saveData } from '../core/storage.js';
 import { todayStr, fmtDate, weekdayOf, offsetDate } from '../core/dates.js';
 import { showToast } from '../core/toast.js';
-import { dueSoon } from '../registros/payments.js';
+import { dueReminders } from '../registros/payments.js';
 
 export let currentDate = todayStr();
 let editField = null;
@@ -24,19 +24,23 @@ export function renderCards() {
   });
   document.getElementById('notes-area').value = entry.notes || '';
   document.getElementById('notes-hint').textContent = 'Salvo automaticamente';
-  renderDueBanner();
+  renderDueReminders();
 }
 
-function renderDueBanner() {
-  const el = document.getElementById('due-banner');
+function renderDueReminders() {
+  const el = document.getElementById('due-reminders');
   if (!el) return;
-  const items = dueSoon();
-  if (items.length === 0) { el.style.display = 'none'; return; }
-  el.style.display = '';
-  el.className = 'due-banner ' + (items.some(x => x.status.cls === 'overdue') ? 'due-banner-overdue' : 'due-banner-soon');
-  el.textContent = items.length === 1
-    ? `⚠ ${items[0].p.nome}: ${items[0].status.label.toLowerCase()}`
-    : `⚠ ${items.length} pagamentos pedindo atenção`;
+  const items = dueReminders();
+  if (items.length === 0) { el.innerHTML = ''; return; }
+  el.innerHTML = items.map(({ p, days, stage }) => {
+    const label = stage === 'overdue' ? `Atrasado ${-days}d` : stage === 'due' ? 'Vence hoje' : `Vence em ${days}d`;
+    return `
+      <div class="due-item due-item-${stage}" onclick="goToPayment(${p.id})" role="button" tabindex="0">
+        <i class="ti ti-calendar-due"></i>
+        <span class="due-item-name">${p.nome}</span>
+        <span class="due-item-label">${label}</span>
+      </div>`;
+  }).join('');
 }
 
 export function changeDate(n) {
