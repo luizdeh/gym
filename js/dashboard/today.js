@@ -32,12 +32,13 @@ function renderDueReminders() {
   if (!el) return;
   const items = dueReminders();
   if (items.length === 0) { el.innerHTML = ''; return; }
-  el.innerHTML = items.map(({ p, days, stage }) => {
+  el.innerHTML = items.map(({ p, days, stage, tag }) => {
     const label = stage === 'overdue' ? `Atrasado ${-days}d` : stage === 'due' ? 'Vence hoje' : `Vence em ${days}d`;
     return `
       <div class="due-item due-item-${stage}" onclick="goToPayment(${p.id})" role="button" tabindex="0">
         <i class="ti ti-calendar-due"></i>
         <span class="due-item-name">${p.nome}</span>
+        ${tag ? `<span class="due-item-tag">${tag.nome}</span>` : ''}
         <span class="due-item-label">${label}</span>
       </div>`;
   }).join('');

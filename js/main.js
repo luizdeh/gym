@@ -1,6 +1,6 @@
 import { showPage, goToPayment } from './core/router.js';
 import { exportJSON, importJSON } from './core/data-io.js';
-import { mountPayments, toggleNewPayment, mountTagsPanel, toggleTagsPanel } from './registros/payments.js';
+import { mountPayments, toggleNewPayment, mountTagsPanel, toggleTagsPanel, mountFilterPanel, toggleFilterPanel } from './registros/payments.js';
 
 import {
   renderCards, changeDate, toggleActivity, updVal,
@@ -17,7 +17,7 @@ import { initRegistros, setRegistrosTab } from './registros/registros.js';
 
 // Bridge for the inline onclick="" / oninput="" attributes still used in index.html
 Object.assign(window, {
-  showPage, goToPayment, toggleNewPayment, toggleTagsPanel, exportJSON, importJSON,
+  showPage, goToPayment, toggleNewPayment, toggleTagsPanel, toggleFilterPanel, exportJSON, importJSON,
   changeDate, toggleActivity, updVal, openEdit, closeEdit, saveEntry,
   setWellnessView,
   updateTradeCalc, saveTrade, deleteTrade, clearTradeForm, changeTradingDate,
@@ -28,6 +28,7 @@ Object.assign(window, {
 initRegistros();
 mountPayments('pagamentos-content');
 mountTagsPanel('tags-panel');
+mountFilterPanel('filter-panel');
 initNotesAutosave();
 renderCards();
 updateTradeCalc();

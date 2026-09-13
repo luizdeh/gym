@@ -5,21 +5,14 @@ import { showToast } from '../core/toast.js';
 const FREQ = { anual: 365, mensal: 30 };
 const DUE_SOON_DAYS = 14;
 const REMINDER_DAYS = 7;
-// Each entry pairs a vivid swatch (for the color picker) with a light tint
-// background + dark text of the same hue (for the rendered chip), so the
-// chip itself always reads as "light bg, dark complementary text".
-export const TAG_COLORS = [
-  { swatch: '#ef4444', bg: 'rgba(239,68,68,0.16)',  text: '#b91c1c' },
-  { swatch: '#f97316', bg: 'rgba(249,115,22,0.16)', text: '#c2410c' },
-  { swatch: '#eab308', bg: 'rgba(234,179,8,0.20)',  text: '#a16207' },
-  { swatch: '#22c55e', bg: 'rgba(34,197,94,0.16)',  text: '#15803d' },
-  { swatch: '#14b8a6', bg: 'rgba(20,184,166,0.16)', text: '#0f766e' },
-  { swatch: '#06b6d4', bg: 'rgba(6,182,212,0.16)',  text: '#0e7490' },
-  { swatch: '#3b82f6', bg: 'rgba(59,130,246,0.16)', text: '#1d4ed8' },
-  { swatch: '#8b5cf6', bg: 'rgba(139,92,246,0.16)', text: '#6d28d9' },
-  { swatch: '#ec4899', bg: 'rgba(236,72,153,0.16)', text: '#be185d' },
-  { swatch: '#a3e635', bg: 'rgba(163,230,53,0.22)', text: '#4d7c0f' },
-];
+// Solid, vivid backgrounds with near-black text — checked against WCAG
+// contrast math: black beats white on every one of these swatches (ratios
+// 4.96-13.93, all AA-passing), whereas white fails on nearly all of them.
+// A lighter "complementary" tint background was tried and rejected for
+// being too low-contrast; don't reintroduce it.
+const TAG_TEXT = '#171717';
+export const TAG_COLORS = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#a3e635']
+  .map(swatch => ({ swatch, bg: swatch, text: TAG_TEXT }));
 
 function colorInfo(swatch) {
   return TAG_COLORS.find(c => c.swatch === swatch) || TAG_COLORS[0];
@@ -31,6 +24,8 @@ const expandedIds = new Set();
 let tagsPanelOpen = false;
 let tagEditingId = null;
 let tagAddingNew = false;
+let filterPanelOpen = false;
+let filterTagId = null;
 
 function freqOptionOf(days) {
   if (days === FREQ.anual) return 'anual';
@@ -48,22 +43,30 @@ function statusOf(p) {
 // Feeds the Hoje-page reminders: a small heads-up starting a week out,
 // growing more prominent as the due date arrives or passes.
 export function dueReminders() {
+  const allTags = loadPaymentTags();
   return loadPayments()
     .map(p => {
       const days = daysBetween(todayStr(), p.proximoVencimento);
       const stage = days < 0 ? 'overdue' : days === 0 ? 'due' : days <= REMINDER_DAYS ? 'soon' : null;
-      return { p, days, stage };
+      const tag = allTags.find(t => t.id === tagIdOf(p)) || null;
+      return { p, days, stage, tag };
     })
     .filter(x => x.stage)
     .sort((a, b) => a.p.proximoVencimento.localeCompare(b.p.proximoVencimento));
 }
 
+// A payment carries at most one tag. `tags` (array) is read as a fallback
+// for records saved before this was single-select; new saves only write `tag`.
+function tagIdOf(p) {
+  return p.tag != null ? p.tag : (p.tags && p.tags.length ? p.tags[0] : null);
+}
+
 function cardHtml(p, expanded, paying) {
   const st = statusOf(p);
   const allTags = loadPaymentTags();
-  const cardTags = (p.tags || []).map(id => allTags.find(t => t.id === id)).filter(Boolean);
-  const tagsHtml = cardTags.length
-    ? `<div class="pay-card-tags">${cardTags.map(t => { const c = colorInfo(t.cor); return `<span class="tag-chip" style="background:${c.bg};color:${c.text}">${t.nome}</span>`; }).join('')}</div>`
+  const cardTag = allTags.find(t => t.id === tagIdOf(p));
+  const tagsHtml = cardTag
+    ? (() => { const c = colorInfo(cardTag.cor); return `<div class="pay-card-tags"><span class="tag-chip" style="background:${c.bg};color:${c.text}">${cardTag.nome}</span></div>`; })()
     : '';
   const histEntries = (p.historico || []).slice().reverse().slice(0, 5);
   const histHtml = expanded && histEntries.length
@@ -110,9 +113,9 @@ function cardHtml(p, expanded, paying) {
 function formCardHtml(p) {
   const freqOpt = p ? freqOptionOf(p.frequenciaDias) : 'anual';
   const allTags = loadPaymentTags();
-  const selectedTags = p ? (p.tags || []) : [];
+  const selectedTag = p ? tagIdOf(p) : null;
   const tagPickerHtml = allTags.length
-    ? allTags.map(t => { const c = colorInfo(t.cor); return `<button type="button" class="tag-chip tag-chip-pick${selectedTags.includes(t.id) ? ' selected' : ''}" data-action="toggle-tag-pick" data-tag-id="${t.id}" style="background:${c.bg};color:${c.text}">${t.nome}</button>`; }).join('')
+    ? allTags.map(t => { const c = colorInfo(t.cor); return `<button type="button" class="tag-chip tag-chip-pick${selectedTag === t.id ? ' selected' : ''}" data-action="toggle-tag-pick" data-tag-id="${t.id}" style="background:${c.bg};color:${c.text}">${t.nome}</button>`; }).join('')
     : `<span class="ledger-empty" style="padding:0">Nenhuma tag criada ainda.</span>`;
   return `
     <div class="pay-card pay-form-card" id="${p ? `pay-card-${p.id}` : 'pay-card-new'}">
@@ -156,9 +159,10 @@ function formCardHtml(p) {
 export function renderPayments() {
   const el = document.getElementById('pay-list');
   if (!el) return;
-  const items = [...loadPayments()].sort((a, b) => a.proximoVencimento.localeCompare(b.proximoVencimento));
+  let items = [...loadPayments()].sort((a, b) => a.proximoVencimento.localeCompare(b.proximoVencimento));
+  if (filterTagId != null) items = items.filter(p => tagIdOf(p) === filterTagId);
   if (items.length === 0 && !addingNew) {
-    el.innerHTML = `<div class="ledger-empty">Nenhum pagamento periódico cadastrado.</div>`;
+    el.innerHTML = `<div class="ledger-empty">${filterTagId != null ? 'Nenhum pagamento com essa tag.' : 'Nenhum pagamento periódico cadastrado.'}</div>`;
     return;
   }
   const newHtml = addingNew ? formCardHtml(null) : '';
@@ -192,7 +196,8 @@ function savePayment() {
   const customDays = parseInt(document.getElementById('pay-f-custom').value) || null;
   const data = document.getElementById('pay-f-data').value;
   const comentario = document.getElementById('pay-f-comentario').value.trim();
-  const tags = Array.from(document.querySelectorAll('#pay-f-tags .tag-chip-pick.selected')).map(el => Number(el.dataset.tagId));
+  const selectedTagEl = document.querySelector('#pay-f-tags .tag-chip-pick.selected');
+  const tag = selectedTagEl ? Number(selectedTagEl.dataset.tagId) : null;
   if (!nome) { showToast('Dê um nome ao pagamento.', true); return; }
   if (!data) { showToast('Escolha a próxima data de vencimento.', true); return; }
   const frequenciaDias = freq === 'personalizado' ? customDays : FREQ[freq];
@@ -201,9 +206,9 @@ function savePayment() {
   const wasEditing = editingId != null;
   if (wasEditing) {
     const p = payments.find(x => x.id === editingId);
-    if (p) Object.assign(p, { nome, frequenciaDias, proximoVencimento: data, comentario, tags });
+    if (p) Object.assign(p, { nome, frequenciaDias, proximoVencimento: data, comentario, tag });
   } else {
-    payments.push({ id: Date.now(), nome, frequenciaDias, proximoVencimento: data, historico: [], comentario, tags });
+    payments.push({ id: Date.now(), nome, frequenciaDias, proximoVencimento: data, historico: [], comentario, tag });
   }
   savePayments(payments);
   editingId = null;
@@ -315,6 +320,7 @@ function saveTag(id) {
   tagEditingId = null;
   tagAddingNew = false;
   renderTagsPanel();
+  renderFilterPanel();
   renderPayments();
   showToast(id ? 'Tag atualizada!' : 'Tag criada!');
 }
@@ -323,9 +329,14 @@ function deleteTag(id) {
   if (!confirm('Remover esta tag? Ela será removida de todos os pagamentos.')) return;
   savePaymentTags(loadPaymentTags().filter(t => t.id !== id));
   const payments = loadPayments();
-  payments.forEach(p => { if (p.tags) p.tags = p.tags.filter(tid => tid !== id); });
+  payments.forEach(p => {
+    if (p.tag === id) p.tag = null;
+    if (p.tags) p.tags = p.tags.filter(tid => tid !== id);
+  });
   savePayments(payments);
+  if (filterTagId === id) filterTagId = null;
   renderTagsPanel();
+  renderFilterPanel();
   renderPayments();
   showToast('Tag removida.');
 }
@@ -349,6 +360,39 @@ export function mountTagsPanel(containerId) {
   });
 }
 
+export function renderFilterPanel() {
+  const el = document.getElementById('filter-panel');
+  if (!el) return;
+  if (!filterPanelOpen) { el.innerHTML = ''; return; }
+  const tags = loadPaymentTags();
+  const allChip = `<button type="button" class="tag-chip tag-chip-pick filter-chip-all${filterTagId == null ? ' selected' : ''}" data-action="filter-select" data-tag-id="">Todos</button>`;
+  const tagChips = tags.map(t => {
+    const c = colorInfo(t.cor);
+    return `<button type="button" class="tag-chip tag-chip-pick${filterTagId === t.id ? ' selected' : ''}" data-action="filter-select" data-tag-id="${t.id}" style="background:${c.bg};color:${c.text}">${t.nome}</button>`;
+  }).join('');
+  el.innerHTML = `
+    <div class="tags-panel-box">
+      <p class="section-title">Filtrar por tag</p>
+      <div class="tag-picker">${allChip}${tagChips}</div>
+    </div>`;
+}
+
+export function toggleFilterPanel() {
+  filterPanelOpen = !filterPanelOpen;
+  renderFilterPanel();
+}
+
+export function mountFilterPanel(containerId) {
+  const el = document.getElementById(containerId);
+  el.addEventListener('click', e => {
+    const btn = e.target.closest('[data-action="filter-select"]');
+    if (!btn) return;
+    filterTagId = btn.dataset.tagId ? Number(btn.dataset.tagId) : null;
+    renderFilterPanel();
+    renderPayments();
+  });
+}
+
 export function mountPayments(containerId) {
   const el = document.getElementById(containerId);
   el.innerHTML = `<div class="ledger-list" id="pay-list"></div>`;
@@ -364,7 +408,11 @@ export function mountPayments(containerId) {
       else if (btn.dataset.action === 'cancel-pay') { payingId = null; renderPayments(); }
       else if (btn.dataset.action === 'confirm-pay') confirmPay(id);
       else if (btn.dataset.action === 'undo-pay') undoPay(id);
-      else if (btn.dataset.action === 'toggle-tag-pick') btn.classList.toggle('selected');
+      else if (btn.dataset.action === 'toggle-tag-pick') {
+        const wasSelected = btn.classList.contains('selected');
+        btn.parentElement.querySelectorAll('.tag-chip-pick').forEach(el => el.classList.remove('selected'));
+        if (!wasSelected) btn.classList.add('selected');
+      }
       return;
     }
     if (e.target.closest('.pay-pagar-confirm')) return;

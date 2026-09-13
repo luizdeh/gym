@@ -227,7 +227,7 @@ select.trade-input { cursor: pointer; }
 .pay-card-flash { animation: pay-card-flash 1.5s ease-out; }
 .pay-card-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pay-card-tags { align-self: flex-end; flex-shrink: 0; max-width: 90px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
-.tag-chip { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.tag-chip { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
 .pay-btn-pagar { align-self: flex-start; flex-shrink: 0; width: 130px; text-align: center; background: transparent; border: 0.5px solid var(--border-strong); border-radius: var(--radius); padding: 4px 10px; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); cursor: pointer; font-family: var(--font-sans); white-space: nowrap; transition: background 0.12s, color 0.12s; }
 .pay-btn-pagar:hover { background: var(--surface-1); color: var(--text-primary); }
 .pay-pagar-confirm { align-self: flex-start; flex-shrink: 0; width: 130px; display: flex; flex-direction: column; gap: 6px; }
@@ -259,6 +259,8 @@ select.trade-input { cursor: pointer; }
 .tag-picker { display: flex; flex-wrap: wrap; gap: 6px; }
 .tag-chip-pick { border: none; cursor: pointer; opacity: 0.4; transition: opacity 0.12s, box-shadow 0.12s; }
 .tag-chip-pick.selected { opacity: 1; box-shadow: 0 0 0 2px var(--text-primary) inset; }
+.filter-chip-all { background: var(--surface-1); color: var(--text-secondary); }
+.filter-chip-all.selected { color: var(--text-primary); }
 .pay-card-actions { display: flex; gap: 8px; justify-content: center; }
 .pay-form-card { display: block; cursor: default; }
 
@@ -266,6 +268,7 @@ select.trade-input { cursor: pointer; }
 .due-item { display: flex; align-items: center; gap: 8px; border-radius: var(--radius); cursor: pointer; font-family: var(--font-sans); border: 0.5px solid transparent; transition: transform 0.12s; }
 .due-item:hover { transform: translateY(-1px); }
 .due-item-name { font-weight: 500; }
+.due-item-tag { flex: 1; text-align: center; font-size: 11px; opacity: 0.75; white-space: nowrap; }
 .due-item-label { margin-left: auto; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; opacity: 0.85; white-space: nowrap; }
 
 .due-item-soon { padding: 8px 12px; font-size: 12px; background: rgba(212,152,15,0.10); color: #b8860b; border-color: rgba(212,152,15,0.2); }

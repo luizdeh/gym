@@ -1,11 +1,13 @@
 import {
   loadData, saveData, loadTrades, saveTrades,
   loadMeds, saveMeds, loadCar, saveCar, loadTherapy, saveTherapy, loadPayments, savePayments,
+  loadPaymentTags, savePaymentTags,
 } from './storage.js';
 import { todayStr } from './dates.js';
 import { showToast } from './toast.js';
 import { renderCards } from '../dashboard/today.js';
 import { renderRegistros } from '../registros/registros.js';
+import { renderPayments, renderTagsPanel, renderFilterPanel } from '../registros/payments.js';
 
 function mergeById(existing, incoming) {
   const map = new Map(existing.map(r => [r.id, r]));
@@ -17,6 +19,7 @@ export function exportJSON() {
   const bundle = {
     wellness: loadData(), trading: loadTrades(),
     meds: loadMeds(), car: loadCar(), therapy: loadTherapy(), payments: loadPayments(),
+    paymentTags: loadPaymentTags(),
   };
   const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
   const url  = URL.createObjectURL(blob);
@@ -31,19 +34,21 @@ export function importJSON(e) {
   reader.onload = ev => {
     try {
       const raw = JSON.parse(ev.target.result);
-      const isBundle = raw.wellness || raw.trading || raw.meds || raw.car || raw.therapy || raw.payments;
+      const isBundle = raw.wellness || raw.trading || raw.meds || raw.car || raw.therapy || raw.payments || raw.paymentTags;
       if (isBundle) {
-        if (raw.wellness) saveData(Object.assign({}, loadData(), raw.wellness));
-        if (raw.trading)  saveTrades(Object.assign({}, loadTrades(), raw.trading));
-        if (raw.meds)     saveMeds(mergeById(loadMeds(), raw.meds));
-        if (raw.car)      saveCar(mergeById(loadCar(), raw.car));
-        if (raw.therapy)  saveTherapy(mergeById(loadTherapy(), raw.therapy));
-        if (raw.payments) savePayments(mergeById(loadPayments(), raw.payments));
+        if (raw.wellness)    saveData(Object.assign({}, loadData(), raw.wellness));
+        if (raw.trading)     saveTrades(Object.assign({}, loadTrades(), raw.trading));
+        if (raw.meds)        saveMeds(mergeById(loadMeds(), raw.meds));
+        if (raw.car)         saveCar(mergeById(loadCar(), raw.car));
+        if (raw.therapy)     saveTherapy(mergeById(loadTherapy(), raw.therapy));
+        if (raw.payments)    savePayments(mergeById(loadPayments(), raw.payments));
+        if (raw.paymentTags) savePaymentTags(mergeById(loadPaymentTags(), raw.paymentTags));
       } else {
         // Legacy: assume it's wellness data
         saveData(Object.assign({}, loadData(), raw));
       }
-      renderCards(); renderRegistros(); showToast('Importado com sucesso!');
+      renderCards(); renderRegistros(); renderPayments(); renderTagsPanel(); renderFilterPanel();
+      showToast('Importado com sucesso!');
     } catch(err) { showToast('Erro: arquivo inválido.', true); }
   };
   reader.readAsText(file); e.target.value = '';
