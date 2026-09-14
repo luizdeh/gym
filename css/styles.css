@@ -58,6 +58,11 @@ body { font-family: var(--font-sans); background: var(--surface-0); color: var(-
 .page-header { font-size: 18px; font-weight: 500; color: var(--text-primary); margin: 0 0 1.25rem; }
 .page-header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
 .page-header-row .page-header { margin-bottom: 0; }
+.section-title-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.section-title-row .section-title { margin-bottom: 0; }
+.plan-header-row { display: flex; align-items: center; justify-content: space-between; background: var(--surface-2); border: 0.5px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.plan-name { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+.plan-header-actions { display: flex; align-items: center; gap: 10px; }
 .icon-btn { background: transparent; border: 0.5px solid var(--border-strong); border-radius: var(--radius); width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-secondary); font-size: 15px; transition: background 0.12s, color 0.12s; }
 .icon-btn:hover { background: var(--surface-1); color: var(--text-primary); }
 .page-header-actions { display: flex; align-items: center; gap: 16px; }
@@ -263,6 +268,15 @@ select.trade-input { cursor: pointer; }
 .filter-chip-all.selected { color: var(--text-primary); }
 .pay-card-actions { display: flex; gap: 8px; justify-content: center; }
 .pay-form-card { display: block; cursor: default; }
+
+.wd-card { background: var(--surface-2); border-radius: 12px; padding: 12px 14px; border: 0.5px solid var(--border); margin-bottom: 8px; }
+.wd-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wd-card-actions { display: flex; gap: 8px; }
+.wd-exercise-list { margin-top: 8px; display: flex; flex-direction: column; gap: 2px; }
+.wd-exercise-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--text-secondary); padding: 4px 0; }
+.wd-exercise-sets { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+.wd-rows { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.wd-row { display: grid; grid-template-columns: 1fr 80px 80px auto; gap: 8px; align-items: center; }
 
 .due-reminders { display: flex; flex-direction: column; gap: 8px; margin-top: 1.25rem; }
 .due-item { display: flex; align-items: center; gap: 8px; border-radius: var(--radius); cursor: pointer; font-family: var(--font-sans); border: 0.5px solid transparent; transition: transform 0.12s; }

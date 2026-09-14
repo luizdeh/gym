@@ -1,0 +1,395 @@
+import {
+  loadExercises, saveExercises, loadWorkoutDays, saveWorkoutDays,
+  loadWorkoutPlans, saveWorkoutPlans,
+} from '../core/storage.js';
+import { todayStr, fmtDate } from '../core/dates.js';
+import { showToast } from '../core/toast.js';
+
+let exEditingId = null;
+let exAddingNew = false;
+let dayEditingId = null;
+let dayAddingNew = false;
+let planEditingId = null;
+const expandedArchivedIds = new Set();
+
+// ═══ EXERCÍCIOS ═══
+
+function exerciseRowHtml(e) {
+  return `
+    <div class="ledger-row">
+      <div class="ledger-row-main">
+        <div class="ledger-row-title">${e.nome}</div>
+      </div>
+      <button class="trade-row-edit" data-action="ex-edit" data-id="${e.id}" title="Editar"><i class="ti ti-pencil"></i></button>
+      <button class="trade-row-del" data-action="ex-delete" data-id="${e.id}" title="Remover"><i class="ti ti-trash"></i></button>
+    </div>`;
+}
+
+function exerciseFormHtml(e) {
+  return `
+    <div class="ledger-form">
+      <div class="trade-form-group full">
+        <label class="trade-label">Nome do exercício</label>
+        <input type="text" class="trade-input" id="ex-f-nome" placeholder="ex: Levantamento terra" value="${e ? e.nome : ''}">
+      </div>
+      <div class="btn-row">
+        <button class="btn-save" data-action="ex-save" data-id="${e ? e.id : ''}">Salvar</button>
+        <button class="btn-cancel" data-action="ex-cancel">Cancelar</button>
+      </div>
+    </div>`;
+}
+
+export function renderExercicios() {
+  const el = document.getElementById('exercicios-list');
+  if (!el) return;
+  const items = loadExercises();
+  if (items.length === 0 && !exAddingNew) {
+    el.innerHTML = `<div class="ledger-empty">Nenhum exercício cadastrado.</div>`;
+    return;
+  }
+  const newHtml = exAddingNew ? exerciseFormHtml(null) : '';
+  el.innerHTML = newHtml + items.map(e => e.id === exEditingId ? exerciseFormHtml(e) : exerciseRowHtml(e)).join('');
+}
+
+function saveExercise(id) {
+  const nome = document.getElementById('ex-f-nome').value.trim();
+  if (!nome) { showToast('Dê um nome ao exercício.', true); return; }
+  const exercises = loadExercises();
+  if (id) {
+    const e = exercises.find(x => x.id === id);
+    if (e) e.nome = nome;
+  } else {
+    exercises.push({ id: Date.now(), nome });
+  }
+  saveExercises(exercises);
+  exEditingId = null;
+  exAddingNew = false;
+  renderExercicios();
+  renderWorkoutDays();
+  showToast(id ? 'Exercício atualizado!' : 'Exercício criado!');
+}
+
+function deleteExercise(id) {
+  if (!confirm('Remover este exercício? Ele será removido de todos os treinos.')) return;
+  saveExercises(loadExercises().filter(e => e.id !== id));
+  const days = loadWorkoutDays();
+  days.forEach(d => { d.exercicios = (d.exercicios || []).filter(x => x.exercicioId !== id); });
+  saveWorkoutDays(days);
+  renderExercicios();
+  renderWorkoutDays();
+  renderArchivedPlans();
+  showToast('Exercício removido.');
+}
+
+// ═══ PLANO ATIVO ═══
+// The active plan is the one workout plan (nome + a few named days like
+// A/B/C/D) currently being run. Only one is active at a time; archiving it
+// snapshots it into history and clears the slate for a new plan.
+
+function getActivePlan() {
+  return loadWorkoutPlans().find(p => !p.arquivado) || null;
+}
+
+function planHeaderHtml() {
+  const plan = getActivePlan();
+  if (!plan) {
+    return `
+      <div class="wd-card">
+        <div class="trade-form-group full">
+          <label class="trade-label">Nome do plano de treino atual</label>
+          <input type="text" class="trade-input" id="plan-f-nome" placeholder="ex: Upper/Lower 2026">
+        </div>
+        <div class="btn-row"><button class="btn-save" data-action="plan-create">Criar plano</button></div>
+      </div>`;
+  }
+  if (planEditingId === plan.id) {
+    return `
+      <div class="wd-card">
+        <div class="trade-form-group full">
+          <label class="trade-label">Nome do plano</label>
+          <input type="text" class="trade-input" id="plan-f-nome" value="${plan.nome}">
+        </div>
+        <div class="btn-row">
+          <button class="btn-save" data-action="plan-rename-save" data-id="${plan.id}">Salvar</button>
+          <button class="btn-cancel" data-action="plan-rename-cancel">Cancelar</button>
+        </div>
+      </div>`;
+  }
+  return `
+    <div class="plan-header-row">
+      <div>
+        <p class="section-title" style="margin-bottom:2px">Plano atual</p>
+        <div class="plan-name">${plan.nome}</div>
+      </div>
+      <div class="plan-header-actions">
+        <button class="trade-row-edit" data-action="plan-rename" data-id="${plan.id}" title="Renomear"><i class="ti ti-pencil"></i></button>
+        <button class="btn-tags" data-action="plan-archive" data-id="${plan.id}">ARQUIVAR</button>
+      </div>
+    </div>`;
+}
+
+function renderPlanHeader() {
+  const el = document.getElementById('plan-header');
+  if (!el) return;
+  el.innerHTML = planHeaderHtml();
+  const hasActive = !!getActivePlan();
+  document.getElementById('workout-days-header').style.display = hasActive ? '' : 'none';
+  document.getElementById('workout-days-list').style.display = hasActive ? '' : 'none';
+}
+
+function createPlan(nome) {
+  const plans = loadWorkoutPlans();
+  const plan = { id: Date.now(), nome, arquivado: false };
+  plans.push(plan);
+  saveWorkoutPlans(plans);
+  // Any pre-existing days without a plan (created before plans existed)
+  // are adopted into the first plan the user names.
+  const days = loadWorkoutDays();
+  let migrated = false;
+  days.forEach(d => { if (d.planoId == null) { d.planoId = plan.id; migrated = true; } });
+  if (migrated) saveWorkoutDays(days);
+}
+
+function renamePlan(id, nome) {
+  const plans = loadWorkoutPlans();
+  const p = plans.find(x => x.id === id);
+  if (p) p.nome = nome;
+  saveWorkoutPlans(plans);
+}
+
+function archivePlan(id) {
+  if (!confirm('Arquivar este plano? Os dias de treino atuais saem de uso e você poderá criar um novo plano.')) return;
+  const plans = loadWorkoutPlans();
+  const p = plans.find(x => x.id === id);
+  if (p) { p.arquivado = true; p.arquivadoEm = todayStr(); }
+  saveWorkoutPlans(plans);
+  renderPlanSection();
+  showToast('Plano arquivado.');
+}
+
+function deleteArchivedPlan(id) {
+  if (!confirm('Remover este plano arquivado e os treinos dele para sempre?')) return;
+  saveWorkoutPlans(loadWorkoutPlans().filter(p => p.id !== id));
+  saveWorkoutDays(loadWorkoutDays().filter(d => d.planoId !== id));
+  expandedArchivedIds.delete(id);
+  renderArchivedPlans();
+  showToast('Removido.');
+}
+
+function archivedPlanCardHtml(plan) {
+  const expanded = expandedArchivedIds.has(plan.id);
+  const days = loadWorkoutDays().filter(d => d.planoId === plan.id);
+  const daysHtml = expanded
+    ? days.map(d => `<div class="wd-card" style="margin-bottom:6px"><div class="ledger-row-title">Treino ${d.nome}</div>${dayExerciseListHtml(d)}</div>`).join('') || '<div class="ledger-empty">Sem dias de treino.</div>'
+    : '';
+  return `
+    <div class="wd-card">
+      <div class="wd-card-top" data-action="plan-toggle" data-id="${plan.id}" style="cursor:pointer">
+        <div>
+          <div class="ledger-row-title">${plan.nome}</div>
+          <div class="ledger-row-sub">Arquivado em ${fmtDate(plan.arquivadoEm)} · ${days.length} treino(s)</div>
+        </div>
+        <button class="trade-row-del" data-action="plan-delete" data-id="${plan.id}" title="Remover"><i class="ti ti-trash"></i></button>
+      </div>
+      ${daysHtml}
+    </div>`;
+}
+
+export function renderArchivedPlans() {
+  const el = document.getElementById('archived-plans-list');
+  if (!el) return;
+  const plans = loadWorkoutPlans().filter(p => p.arquivado);
+  if (plans.length === 0) {
+    el.innerHTML = `<div class="ledger-empty">Nenhum plano arquivado.</div>`;
+    return;
+  }
+  el.innerHTML = plans.map(archivedPlanCardHtml).join('');
+}
+
+// ═══ DIAS DE TREINO ═══
+
+function dayRowFieldsHtml(row, allExercises) {
+  return `
+    <div class="wd-row">
+      <select class="trade-input wd-row-exercicio">
+        ${allExercises.map(e => `<option value="${e.id}" ${row.exercicioId === e.id ? 'selected' : ''}>${e.nome}</option>`).join('')}
+      </select>
+      <input type="number" class="trade-input wd-row-series" placeholder="Séries" min="1" step="1" value="${row.series != null ? row.series : ''}">
+      <input type="number" class="trade-input wd-row-reps" placeholder="Reps" min="1" step="1" value="${row.repeticoes != null ? row.repeticoes : ''}">
+      <button type="button" class="trade-row-del" data-action="wd-remove-row" title="Remover"><i class="ti ti-trash"></i></button>
+    </div>`;
+}
+
+function readDayFormRows() {
+  return Array.from(document.querySelectorAll('#wd-f-rows .wd-row')).map(rowEl => ({
+    exercicioId: Number(rowEl.querySelector('.wd-row-exercicio').value),
+    series: rowEl.querySelector('.wd-row-series').value,
+    repeticoes: rowEl.querySelector('.wd-row-reps').value,
+  }));
+}
+
+function dayExerciseListHtml(d) {
+  const allExercises = loadExercises();
+  const lines = (d.exercicios || []).map(x => {
+    const ex = allExercises.find(e => e.id === x.exercicioId);
+    if (!ex) return null;
+    return `<div class="wd-exercise-row">${ex.nome} <span class="wd-exercise-sets">${x.series}x${x.repeticoes}</span></div>`;
+  }).filter(Boolean).join('');
+  return lines ? `<div class="wd-exercise-list">${lines}</div>` : '<div class="ledger-empty">Sem exercícios.</div>';
+}
+
+function dayCardHtml(d) {
+  return `
+    <div class="wd-card" id="wd-card-${d.id}">
+      <div class="wd-card-top">
+        <div class="ledger-row-title">Treino ${d.nome}</div>
+        <div class="wd-card-actions">
+          <button class="trade-row-edit" data-action="wd-edit" data-id="${d.id}" title="Editar"><i class="ti ti-pencil"></i></button>
+          <button class="trade-row-del" data-action="wd-delete" data-id="${d.id}" title="Remover"><i class="ti ti-trash"></i></button>
+        </div>
+      </div>
+      ${dayExerciseListHtml(d)}
+    </div>`;
+}
+
+function dayFormHtml(d) {
+  const allExercises = loadExercises();
+  if (allExercises.length === 0) {
+    return `
+      <div class="wd-card wd-form-card" id="${d ? `wd-card-${d.id}` : 'wd-card-new'}">
+        <div class="ledger-empty">Cadastre ao menos um exercício antes de montar um treino.</div>
+        <div class="btn-row"><button class="btn-cancel" data-action="wd-cancel">Fechar</button></div>
+      </div>`;
+  }
+  const rows = d && d.exercicios && d.exercicios.length ? d.exercicios : [{ exercicioId: allExercises[0].id, series: '', repeticoes: '' }];
+  return `
+    <div class="wd-card wd-form-card" id="${d ? `wd-card-${d.id}` : 'wd-card-new'}">
+      <div class="trade-form-group full">
+        <label class="trade-label">Nome do treino</label>
+        <input type="text" class="trade-input" id="wd-f-nome" placeholder="ex: A" value="${d ? d.nome : ''}">
+      </div>
+      <div class="wd-rows" id="wd-f-rows">${rows.map(r => dayRowFieldsHtml(r, allExercises)).join('')}</div>
+      <button type="button" class="ledger-add-btn" data-action="wd-add-row"><i class="ti ti-plus"></i> Adicionar exercício</button>
+      <div class="btn-row">
+        <button class="btn-save" data-action="wd-save" data-id="${d ? d.id : ''}">Salvar</button>
+        <button class="btn-cancel" data-action="wd-cancel">Cancelar</button>
+      </div>
+    </div>`;
+}
+
+export function renderWorkoutDays() {
+  const el = document.getElementById('workout-days-list');
+  if (!el) return;
+  const plan = getActivePlan();
+  if (!plan) { el.innerHTML = ''; return; }
+  const items = loadWorkoutDays().filter(d => d.planoId === plan.id);
+  if (items.length === 0 && !dayAddingNew) {
+    el.innerHTML = `<div class="ledger-empty">Nenhum dia de treino cadastrado.</div>`;
+    return;
+  }
+  const newHtml = dayAddingNew ? dayFormHtml(null) : '';
+  el.innerHTML = newHtml + items.map(d => d.id === dayEditingId ? dayFormHtml(d) : dayCardHtml(d)).join('');
+}
+
+function saveDay(id) {
+  const plan = getActivePlan();
+  if (!plan) return;
+  const nome = document.getElementById('wd-f-nome').value.trim();
+  if (!nome) { showToast('Dê um nome ao treino.', true); return; }
+  const rows = readDayFormRows().filter(r => r.exercicioId && r.series && r.repeticoes);
+  if (rows.length === 0) { showToast('Adicione ao menos um exercício com séries e repetições.', true); return; }
+  const exercicios = rows.map(r => ({ exercicioId: r.exercicioId, series: parseInt(r.series), repeticoes: parseInt(r.repeticoes) }));
+  const days = loadWorkoutDays();
+  if (id) {
+    const d = days.find(x => x.id === id);
+    if (d) Object.assign(d, { nome, exercicios });
+  } else {
+    days.push({ id: Date.now(), nome, exercicios, planoId: plan.id });
+  }
+  saveWorkoutDays(days);
+  dayEditingId = null;
+  dayAddingNew = false;
+  renderWorkoutDays();
+  showToast(id ? 'Treino atualizado!' : 'Treino criado!');
+}
+
+function deleteDay(id) {
+  if (!confirm('Remover este dia de treino?')) return;
+  saveWorkoutDays(loadWorkoutDays().filter(d => d.id !== id));
+  renderWorkoutDays();
+  showToast('Removido.');
+}
+
+export function renderPlanSection() {
+  renderPlanHeader();
+  renderWorkoutDays();
+  renderArchivedPlans();
+}
+
+export function renderWorkouts() {
+  renderExercicios();
+  renderPlanSection();
+}
+
+export function initWorkouts() {
+  const el = document.getElementById('page-treinos');
+  el.addEventListener('click', e => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+    const id = Number(btn.dataset.id) || null;
+
+    if (action === 'ex-new') { exAddingNew = true; exEditingId = null; renderExercicios(); }
+    else if (action === 'ex-edit') { exEditingId = Number(btn.dataset.id); exAddingNew = false; renderExercicios(); }
+    else if (action === 'ex-cancel') { exEditingId = null; exAddingNew = false; renderExercicios(); }
+    else if (action === 'ex-save') saveExercise(id);
+    else if (action === 'ex-delete') deleteExercise(Number(btn.dataset.id));
+
+    else if (action === 'plan-create') {
+      const nome = document.getElementById('plan-f-nome').value.trim();
+      if (!nome) { showToast('Dê um nome ao plano.', true); return; }
+      createPlan(nome);
+      renderPlanSection();
+      showToast('Plano criado!');
+    }
+    else if (action === 'plan-rename') { planEditingId = id; renderPlanHeader(); }
+    else if (action === 'plan-rename-cancel') { planEditingId = null; renderPlanHeader(); }
+    else if (action === 'plan-rename-save') {
+      const nome = document.getElementById('plan-f-nome').value.trim();
+      if (!nome) { showToast('Dê um nome ao plano.', true); return; }
+      renamePlan(id, nome);
+      planEditingId = null;
+      renderPlanHeader();
+      showToast('Plano atualizado!');
+    }
+    else if (action === 'plan-archive') archivePlan(id);
+    else if (action === 'plan-toggle') {
+      if (expandedArchivedIds.has(id)) expandedArchivedIds.delete(id); else expandedArchivedIds.add(id);
+      renderArchivedPlans();
+    }
+    else if (action === 'plan-delete') deleteArchivedPlan(id);
+
+    else if (action === 'wd-new') { dayAddingNew = true; dayEditingId = null; renderWorkoutDays(); }
+    else if (action === 'wd-edit') { dayEditingId = Number(btn.dataset.id); dayAddingNew = false; renderWorkoutDays(); }
+    else if (action === 'wd-cancel') { dayEditingId = null; dayAddingNew = false; renderWorkoutDays(); }
+    else if (action === 'wd-save') saveDay(id);
+    else if (action === 'wd-delete') deleteDay(Number(btn.dataset.id));
+    else if (action === 'wd-add-row') {
+      const rowsEl = document.getElementById('wd-f-rows');
+      const allExercises = loadExercises();
+      const rows = readDayFormRows();
+      rows.push({ exercicioId: allExercises[0].id, series: '', repeticoes: '' });
+      rowsEl.innerHTML = rows.map(r => dayRowFieldsHtml(r, allExercises)).join('');
+    }
+    else if (action === 'wd-remove-row') {
+      const rowsEl = document.getElementById('wd-f-rows');
+      const allExercises = loadExercises();
+      const rowEl = btn.closest('.wd-row');
+      const rows = readDayFormRows();
+      const idx = Array.from(rowsEl.children).indexOf(rowEl);
+      rows.splice(idx, 1);
+      rowsEl.innerHTML = rows.map(r => dayRowFieldsHtml(r, allExercises)).join('');
+    }
+  });
+  renderWorkouts();
+}

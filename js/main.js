@@ -14,6 +14,7 @@ import {
 import { setTradingView } from './trading/charts.js';
 
 import { initRegistros, setRegistrosTab } from './registros/registros.js';
+import { initWorkouts } from './workouts/workouts.js';
 
 // Bridge for the inline onclick="" / oninput="" attributes still used in index.html
 Object.assign(window, {
@@ -29,6 +30,7 @@ initRegistros();
 mountPayments('pagamentos-content');
 mountTagsPanel('tags-panel');
 mountFilterPanel('filter-panel');
+initWorkouts();
 initNotesAutosave();
 renderCards();
 updateTradeCalc();

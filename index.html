@@ -23,6 +23,9 @@
     <button class="nav-item" onclick="showPage('atividades', this)">
       <i class="ti ti-calendar-stats"></i> <span>Atividades</span>
     </button>
+    <button class="nav-item" onclick="showPage('treinos', this)">
+      <i class="ti ti-barbell"></i> <span>Treinos</span>
+    </button>
     <div class="nav-sep"></div>
     <button class="nav-item" data-page="pagamentos" onclick="showPage('pagamentos', this)">
       <i class="ti ti-calendar-due"></i> <span>Pagamentos</span>
@@ -350,6 +353,30 @@
       <div id="tags-panel"></div>
       <div id="filter-panel"></div>
       <div id="pagamentos-content"></div>
+    </div>
+
+    <!-- ═══ TREINOS ═══ -->
+    <div class="page" id="page-treinos">
+      <p class="page-header">Treinos</p>
+
+      <div class="section-title-row">
+        <p class="section-title">Exercícios</p>
+        <button class="icon-btn" data-action="ex-new" title="Novo exercício"><i class="ti ti-plus"></i></button>
+      </div>
+      <div id="exercicios-list"></div>
+
+      <div id="plan-header" style="margin-top:1.5rem"></div>
+
+      <div class="section-title-row" id="workout-days-header" style="margin-top:1rem">
+        <p class="section-title">Dias de treino</p>
+        <button class="icon-btn" data-action="wd-new" title="Novo dia de treino"><i class="ti ti-plus"></i></button>
+      </div>
+      <div id="workout-days-list"></div>
+
+      <div class="section-title-row" style="margin-top:1.5rem">
+        <p class="section-title">Planos arquivados</p>
+      </div>
+      <div id="archived-plans-list"></div>
     </div>
 
   </main>

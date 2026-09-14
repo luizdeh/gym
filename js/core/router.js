@@ -5,6 +5,7 @@ import { renderTradingDay } from '../trading/trading.js';
 import { renderTradingCharts } from '../trading/charts.js';
 import { renderRegistros } from '../registros/registros.js';
 import { renderPayments } from '../registros/payments.js';
+import { renderWorkouts } from '../workouts/workouts.js';
 
 export function showPage(id, el) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -18,6 +19,7 @@ export function showPage(id, el) {
   if (id === 'trading-charts')  renderTradingCharts();
   if (id === 'registros')       renderRegistros();
   if (id === 'pagamentos')      renderPayments();
+  if (id === 'treinos')         renderWorkouts();
 }
 
 // Jumps from a Hoje-page due reminder straight to its card in Pagamentos.
