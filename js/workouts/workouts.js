@@ -73,7 +73,11 @@ function deleteExercise(id) {
   if (!confirm('Remover este exercício? Ele será removido de todos os treinos.')) return;
   saveExercises(loadExercises().filter(e => e.id !== id));
   const days = loadWorkoutDays();
-  days.forEach(d => { d.exercicios = (d.exercicios || []).filter(x => x.exercicioId !== id); });
+  days.forEach(d => {
+    d.exercicios = toGroups(d.exercicios)
+      .map(g => g.filter(x => x.exercicioId !== id))
+      .filter(g => g.length > 0);
+  });
   saveWorkoutDays(days);
   renderExercicios();
   renderWorkoutDays();
@@ -207,6 +211,16 @@ export function renderArchivedPlans() {
 }
 
 // ═══ DIAS DE TREINO ═══
+// `exercicios` is stored as an array of groups, where each group is an
+// array of 1+ {exercicioId, series, repeticoes}. A group with 2+ entries
+// is a superset (performed back-to-back with no rest between them).
+// Days saved before supersets existed have a flat array of entries —
+// toGroups() treats each of those as its own single-exercise group.
+
+function toGroups(exercicios) {
+  if (!exercicios || exercicios.length === 0) return [];
+  return Array.isArray(exercicios[0]) ? exercicios : exercicios.map(x => [x]);
+}
 
 function dayRowFieldsHtml(row, allExercises) {
   return `
@@ -220,28 +234,59 @@ function dayRowFieldsHtml(row, allExercises) {
     </div>`;
 }
 
-function readDayFormRows() {
-  return Array.from(document.querySelectorAll('#wd-f-rows .wd-row')).map(rowEl => ({
-    exercicioId: Number(rowEl.querySelector('.wd-row-exercicio').value),
-    series: rowEl.querySelector('.wd-row-series').value,
-    repeticoes: rowEl.querySelector('.wd-row-reps').value,
-  }));
+function dayGroupHtml(group, allExercises, groupIdx, isFirst, isLast) {
+  const isSuperset = group.length > 1;
+  return `
+    <div class="wd-group-wrap">
+      <div class="wd-group-move">
+        <button type="button" class="wd-move-btn" data-action="wd-move-group" data-dir="-1" data-group-idx="${groupIdx}" title="Mover para cima" ${isFirst ? 'disabled' : ''}><i class="ti ti-chevron-up"></i></button>
+        <button type="button" class="wd-move-btn" data-action="wd-move-group" data-dir="1" data-group-idx="${groupIdx}" title="Mover para baixo" ${isLast ? 'disabled' : ''}><i class="ti ti-chevron-down"></i></button>
+      </div>
+      <div class="wd-group${isSuperset ? ' wd-group-superset' : ''}">
+        ${isSuperset ? `<div class="wd-superset-label">Superset</div>` : ''}
+        ${group.map(row => dayRowFieldsHtml(row, allExercises)).join('')}
+        <button type="button" class="wd-superset-btn" data-action="wd-add-to-superset" data-group-idx="${groupIdx}">+ combinar em superset</button>
+      </div>
+    </div>`;
+}
+
+function dayFormGroupsHtml(groups, allExercises) {
+  return groups.map((g, i) => dayGroupHtml(g, allExercises, i, i === 0, i === groups.length - 1)).join('');
+}
+
+function readDayFormGroups() {
+  return Array.from(document.querySelectorAll('#wd-f-rows .wd-group')).map(groupEl =>
+    Array.from(groupEl.querySelectorAll('.wd-row')).map(rowEl => ({
+      exercicioId: Number(rowEl.querySelector('.wd-row-exercicio').value),
+      series: rowEl.querySelector('.wd-row-series').value,
+      repeticoes: rowEl.querySelector('.wd-row-reps').value,
+    }))
+  );
+}
+
+function rerenderDayFormRows(groups, allExercises) {
+  document.getElementById('wd-f-rows').innerHTML = dayFormGroupsHtml(groups, allExercises);
 }
 
 function dayExerciseListHtml(d) {
   const allExercises = loadExercises();
-  const lines = (d.exercicios || []).map(x => {
-    const ex = allExercises.find(e => e.id === x.exercicioId);
-    if (!ex) return null;
-    return `<div class="wd-exercise-row">${ex.nome} <span class="wd-exercise-sets">${x.series}x${x.repeticoes}</span></div>`;
-  }).filter(Boolean).join('');
-  return lines ? `<div class="wd-exercise-list">${lines}</div>` : '<div class="ledger-empty">Sem exercícios.</div>';
+  const rows = [];
+  toGroups(d.exercicios).forEach(group => {
+    group.forEach((x, i) => {
+      const ex = allExercises.find(e => e.id === x.exercicioId);
+      if (!ex) return;
+      const prefix = i > 0 ? '<span class="wd-superset-plus">+</span> ' : '';
+      rows.push(`<div class="wd-exercise-row"><span class="wd-exercise-name">${prefix}${ex.nome}</span><span class="wd-exercise-sets">${x.series}x${x.repeticoes}</span></div>`);
+    });
+  });
+  return rows.length ? `<div class="wd-exercise-list">${rows.join('')}</div>` : '<div class="ledger-empty">Sem exercícios.</div>';
 }
 
 function dayCardHtml(d) {
   return `
     <div class="wd-card" id="wd-card-${d.id}">
-      <div class="wd-card-top">
+      <div class="wd-card-top wd-card-top-centered">
+        <div class="wd-card-top-spacer"></div>
         <div class="ledger-row-title">Treino ${d.nome}</div>
         <div class="wd-card-actions">
           <button class="trade-row-edit" data-action="wd-edit" data-id="${d.id}" title="Editar"><i class="ti ti-pencil"></i></button>
@@ -261,14 +306,14 @@ function dayFormHtml(d) {
         <div class="btn-row"><button class="btn-cancel" data-action="wd-cancel">Fechar</button></div>
       </div>`;
   }
-  const rows = d && d.exercicios && d.exercicios.length ? d.exercicios : [{ exercicioId: allExercises[0].id, series: '', repeticoes: '' }];
+  const groups = d && d.exercicios && d.exercicios.length ? toGroups(d.exercicios) : [[{ exercicioId: allExercises[0].id, series: '', repeticoes: '' }]];
   return `
     <div class="wd-card wd-form-card" id="${d ? `wd-card-${d.id}` : 'wd-card-new'}">
       <div class="trade-form-group full">
         <label class="trade-label">Nome do treino</label>
         <input type="text" class="trade-input" id="wd-f-nome" placeholder="ex: A" value="${d ? d.nome : ''}">
       </div>
-      <div class="wd-rows" id="wd-f-rows">${rows.map(r => dayRowFieldsHtml(r, allExercises)).join('')}</div>
+      <div class="wd-rows" id="wd-f-rows">${dayFormGroupsHtml(groups, allExercises)}</div>
       <button type="button" class="ledger-add-btn" data-action="wd-add-row"><i class="ti ti-plus"></i> Adicionar exercício</button>
       <div class="btn-row">
         <button class="btn-save" data-action="wd-save" data-id="${d ? d.id : ''}">Salvar</button>
@@ -296,9 +341,11 @@ function saveDay(id) {
   if (!plan) return;
   const nome = document.getElementById('wd-f-nome').value.trim();
   if (!nome) { showToast('Dê um nome ao treino.', true); return; }
-  const rows = readDayFormRows().filter(r => r.exercicioId && r.series && r.repeticoes);
-  if (rows.length === 0) { showToast('Adicione ao menos um exercício com séries e repetições.', true); return; }
-  const exercicios = rows.map(r => ({ exercicioId: r.exercicioId, series: parseInt(r.series), repeticoes: parseInt(r.repeticoes) }));
+  const exercicios = readDayFormGroups()
+    .map(g => g.filter(r => r.exercicioId && r.series && r.repeticoes))
+    .filter(g => g.length > 0)
+    .map(g => g.map(r => ({ exercicioId: r.exercicioId, series: parseInt(r.series), repeticoes: parseInt(r.repeticoes) })));
+  if (exercicios.length === 0) { showToast('Adicione ao menos um exercício com séries e repetições.', true); return; }
   const days = loadWorkoutDays();
   if (id) {
     const d = days.find(x => x.id === id);
@@ -375,20 +422,37 @@ export function initWorkouts() {
     else if (action === 'wd-save') saveDay(id);
     else if (action === 'wd-delete') deleteDay(Number(btn.dataset.id));
     else if (action === 'wd-add-row') {
-      const rowsEl = document.getElementById('wd-f-rows');
       const allExercises = loadExercises();
-      const rows = readDayFormRows();
-      rows.push({ exercicioId: allExercises[0].id, series: '', repeticoes: '' });
-      rowsEl.innerHTML = rows.map(r => dayRowFieldsHtml(r, allExercises)).join('');
+      const groups = readDayFormGroups();
+      groups.push([{ exercicioId: allExercises[0].id, series: '', repeticoes: '' }]);
+      rerenderDayFormRows(groups, allExercises);
+    }
+    else if (action === 'wd-move-group') {
+      const allExercises = loadExercises();
+      const groups = readDayFormGroups();
+      const idx = Number(btn.dataset.groupIdx);
+      const targetIdx = idx + Number(btn.dataset.dir);
+      if (targetIdx < 0 || targetIdx >= groups.length) return;
+      [groups[idx], groups[targetIdx]] = [groups[targetIdx], groups[idx]];
+      rerenderDayFormRows(groups, allExercises);
+    }
+    else if (action === 'wd-add-to-superset') {
+      const allExercises = loadExercises();
+      const groups = readDayFormGroups();
+      const groupIdx = Number(btn.dataset.groupIdx);
+      groups[groupIdx].push({ exercicioId: allExercises[0].id, series: '', repeticoes: '' });
+      rerenderDayFormRows(groups, allExercises);
     }
     else if (action === 'wd-remove-row') {
-      const rowsEl = document.getElementById('wd-f-rows');
       const allExercises = loadExercises();
+      const groupEl = btn.closest('.wd-group');
       const rowEl = btn.closest('.wd-row');
-      const rows = readDayFormRows();
-      const idx = Array.from(rowsEl.children).indexOf(rowEl);
-      rows.splice(idx, 1);
-      rowsEl.innerHTML = rows.map(r => dayRowFieldsHtml(r, allExercises)).join('');
+      const groups = readDayFormGroups();
+      const groupIdx = Array.from(document.querySelectorAll('#wd-f-rows .wd-group')).indexOf(groupEl);
+      const rowIdx = Array.from(groupEl.querySelectorAll('.wd-row')).indexOf(rowEl);
+      groups[groupIdx].splice(rowIdx, 1);
+      if (groups[groupIdx].length === 0) groups.splice(groupIdx, 1);
+      rerenderDayFormRows(groups, allExercises);
     }
   });
   renderWorkouts();

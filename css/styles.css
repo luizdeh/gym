@@ -271,19 +271,35 @@ select.trade-input { cursor: pointer; }
 
 .wd-card { background: var(--surface-2); border-radius: 12px; padding: 12px 14px; border: 0.5px solid var(--border); margin-bottom: 8px; }
 .wd-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.wd-card-actions { display: flex; gap: 8px; }
-.wd-exercise-list { margin-top: 8px; display: flex; flex-direction: column; gap: 2px; }
-.wd-exercise-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--text-secondary); padding: 4px 0; }
+.wd-card-top-centered { display: grid; grid-template-columns: 1fr auto 1fr; }
+.wd-card-top-centered .ledger-row-title { text-align: center; }
+.wd-card-top-spacer { justify-self: start; }
+.wd-card-actions { display: flex; gap: 8px; justify-self: end; }
+.wd-exercise-list { margin-top: 8px; display: flex; flex-direction: column; gap: 2px; border-radius: 8px; overflow: hidden; }
+.wd-exercise-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--text-secondary); padding: 4px 8px; }
+.wd-exercise-row:nth-child(odd) { background: var(--surface-1); }
 .wd-exercise-sets { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+.wd-superset-plus { color: var(--text-muted); }
+.wd-superset-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
 .wd-rows { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.wd-group-wrap { display: flex; gap: 8px; align-items: flex-start; }
+.wd-group-move { display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; padding-top: 2px; }
+.wd-move-btn { background: transparent; border: 0.5px solid var(--border-strong); border-radius: 5px; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-secondary); font-size: 12px; transition: background 0.12s, color 0.12s; }
+.wd-move-btn:hover { background: var(--surface-1); color: var(--text-primary); }
+.wd-move-btn:disabled { opacity: 0.3; cursor: default; }
+.wd-group { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
+.wd-group-superset { padding: 8px; border: 0.5px dashed var(--border-strong); border-radius: 8px; background: var(--surface-1); }
 .wd-row { display: grid; grid-template-columns: 1fr 80px 80px auto; gap: 8px; align-items: center; }
+.wd-superset-btn { background: transparent; border: none; color: var(--text-muted); font-size: 11px; cursor: pointer; padding: 2px 0; text-align: left; font-family: var(--font-sans); align-self: flex-start; transition: color 0.12s; }
+.wd-superset-btn:hover { color: var(--text-primary); }
 
 .due-reminders { display: flex; flex-direction: column; gap: 8px; margin-top: 1.25rem; }
-.due-item { display: flex; align-items: center; gap: 8px; border-radius: var(--radius); cursor: pointer; font-family: var(--font-sans); border: 0.5px solid transparent; transition: transform 0.12s; }
+.due-item { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 8px; border-radius: var(--radius); cursor: pointer; font-family: var(--font-sans); border: 0.5px solid transparent; transition: transform 0.12s; }
 .due-item:hover { transform: translateY(-1px); }
+.due-item-left { display: flex; align-items: center; gap: 8px; justify-self: start; min-width: 0; }
 .due-item-name { font-weight: 500; }
-.due-item-tag { flex: 1; text-align: center; font-size: 11px; opacity: 0.75; white-space: nowrap; }
-.due-item-label { margin-left: auto; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; opacity: 0.85; white-space: nowrap; }
+.due-item-tag { justify-self: center; font-size: 11px; opacity: 0.75; white-space: nowrap; }
+.due-item-label { justify-self: end; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; opacity: 0.85; white-space: nowrap; }
 
 .due-item-soon { padding: 8px 12px; font-size: 12px; background: rgba(212,152,15,0.10); color: #b8860b; border-color: rgba(212,152,15,0.2); }
 .due-item-soon i { font-size: 14px; }
