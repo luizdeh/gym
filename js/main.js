@@ -3,8 +3,8 @@ import { exportJSON, importJSON } from './core/data-io.js';
 import { mountPayments, toggleNewPayment, mountTagsPanel, toggleTagsPanel, mountFilterPanel, toggleFilterPanel } from './registros/payments.js';
 
 import {
-  renderCards, changeDate, toggleActivity, updVal,
-  openEdit, closeEdit, saveEntry, initNotesAutosave
+  renderCards, changeDate, toggleActivity, toggleGym, updVal,
+  openEdit, closeEdit, saveEntry, initNotesAutosave, initGymPicker
 } from './dashboard/today.js';
 import { setWellnessView } from './dashboard/charts.js';
 
@@ -19,7 +19,7 @@ import { initWorkouts } from './workouts/workouts.js';
 // Bridge for the inline onclick="" / oninput="" attributes still used in index.html
 Object.assign(window, {
   showPage, goToPayment, toggleNewPayment, toggleTagsPanel, toggleFilterPanel, exportJSON, importJSON,
-  changeDate, toggleActivity, updVal, openEdit, closeEdit, saveEntry,
+  changeDate, toggleActivity, toggleGym, updVal, openEdit, closeEdit, saveEntry,
   setWellnessView,
   updateTradeCalc, saveTrade, deleteTrade, clearTradeForm, changeTradingDate,
   setTradingView,
@@ -31,6 +31,7 @@ mountPayments('pagamentos-content');
 mountTagsPanel('tags-panel');
 mountFilterPanel('filter-panel');
 initWorkouts();
+initGymPicker();
 initNotesAutosave();
 renderCards();
 updateTradeCalc();

@@ -87,14 +87,21 @@ body { font-family: var(--font-sans); background: var(--surface-0); color: var(-
 .metric-unit { font-size: 11px; color: var(--text-muted); }
 
 /* ACTIVITY CARDS */
-.activity-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 1.5rem; }
-.act-card { background: var(--surface-2); border-radius: 12px; padding: 18px 14px; cursor: pointer; border: 1.5px solid transparent; transition: all 0.15s; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 90px; }
+.activity-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1.5rem; }
+.act-card { position: relative; background: var(--surface-2); border-radius: 12px; padding: 18px 14px; cursor: pointer; border: 1.5px solid transparent; transition: all 0.15s; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 90px; }
 .act-card:hover { border-color: var(--border-strong); }
 .act-card.done { background: var(--green); border-color: var(--green); }
 .act-card i { font-size: 26px; color: var(--text-secondary); }
 .act-card.done i { color: #fff; }
 .act-card span { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
 .act-card.done span { color: rgba(255,255,255,0.85); }
+.act-card-badge { position: absolute; top: 8px; right: 10px; font-size: 13px; font-weight: 700; color: var(--text-secondary); }
+.act-card.done .act-card-badge { color: rgba(255,255,255,0.9); }
+
+.gym-treino-picker { display: flex; flex-wrap: wrap; gap: 8px; background: var(--surface-2); border: 0.5px solid var(--border-strong); border-radius: 12px; padding: 12px 14px; margin: 0 0 1.5rem; }
+.gym-treino-option { background: transparent; border: 0.5px solid var(--border-strong); border-radius: var(--radius); padding: 8px 16px; font-size: 13px; color: var(--text-secondary); cursor: pointer; font-family: var(--font-sans); transition: background 0.12s, color 0.12s; }
+.gym-treino-option:hover { background: var(--surface-1); color: var(--text-primary); }
+.gym-treino-cancel { color: var(--text-muted); border-style: dashed; }
 
 /* EDIT PANEL */
 .edit-panel { background: var(--surface-2); border: 0.5px solid var(--border-strong); border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
@@ -125,13 +132,13 @@ body { font-family: var(--font-sans); background: var(--surface-0); color: var(-
 .act-week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 1.5rem; }
 .act-week-header { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 4px; }
 .week-day-lbl { font-size: 10px; color: var(--text-muted); text-align: center; font-weight: 500; }
-.week-cell { border-radius: 6px; padding: 6px 2px; text-align: center; font-size: 10px; }
-.week-cell.done-swim { background: rgba(42,120,214,0.25); color: #2a78d6; font-weight: 600; }
-.week-cell.done-gym { background: rgba(74,58,167,0.25); color: #4a3aa7; font-weight: 600; }
-.week-cell.done-both { background: rgba(15,110,86,0.2); color: var(--green); font-weight: 600; }
-.week-cell.empty { background: var(--surface-1); color: var(--text-muted); }
-.week-cell.expected-miss { background: rgba(192,57,43,0.12); color: var(--red); }
-.act-summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1.5rem; }
+.week-cell { border-radius: 6px; padding: 6px 2px; min-height: 20px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; }
+.week-cell-dots { display: flex; align-items: center; justify-content: center; gap: 3px; }
+.week-dot { width: 7px; height: 7px; border-radius: 50%; }
+.week-dot-swim { background: #2a78d6; }
+.week-dot-tenis { background: #e07b20; }
+.week-gym-label { font-size: 10px; font-weight: 700; color: #8b5cf6; line-height: 1; }
+.act-summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.5rem; }
 .act-summary-card { background: var(--surface-2); border-radius: 12px; padding: 14px 16px; border: 0.5px solid var(--border); }
 .act-summary-num { font-size: 28px; font-weight: 500; color: var(--text-primary); }
 .act-summary-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }

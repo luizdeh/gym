@@ -17,14 +17,16 @@ export function renderActivities() {
   for (let i=0;i<7;i++) weekDates.push(offsetDate(monday, i));
 
   // Summary this week
-  let swimWeek = 0, gymWeek = 0;
+  let swimWeek = 0, gymWeek = 0, tenisWeek = 0;
   weekDates.forEach(d => {
     if (data[d]?.natacao) swimWeek++;
     if (data[d]?.academia) gymWeek++;
+    if (data[d]?.tenis) tenisWeek++;
   });
 
-  document.getElementById('swim-week-count').textContent = swimWeek;
-  document.getElementById('gym-week-count').textContent  = gymWeek;
+  document.getElementById('swim-week-count').textContent  = swimWeek;
+  document.getElementById('gym-week-count').textContent   = gymWeek;
+  document.getElementById('tenis-week-count').textContent = tenisWeek;
 
   const gymSub = gymWeek >= 4 ? '✓ Meta atingida (4x)' : gymWeek >= 3 ? '✓ Meta atingida (3x)' : `meta: 3–4 vezes/semana`;
   document.getElementById('gym-week-sub').textContent = gymSub;
@@ -49,7 +51,9 @@ export function renderActivities() {
 
     const hdr = document.createElement('div');
     hdr.className = 'act-week-header';
-    WEEKDAYS_SHORT.forEach(d => {
+    // wDates starts on Monday, so the header labels must too (WEEKDAYS_SHORT is Sunday-first).
+    const mondayFirstLabels = [1,2,3,4,5,6,0].map(i => WEEKDAYS_SHORT[i]);
+    mondayFirstLabels.forEach(d => {
       const el = document.createElement('div');
       el.className = 'week-day-lbl'; el.textContent = d;
       hdr.appendChild(el);
@@ -62,17 +66,15 @@ export function renderActivities() {
     wDates.forEach(d => {
       const cell = document.createElement('div');
       cell.className = 'week-cell';
-      const past = d <= today;
-      const swim = !!data[d]?.natacao;
-      const gym  = !!data[d]?.academia;
-      const dayOfWeek = new Date(d+'T12:00:00').getDay(); // 0=Sun,1=Mon
-      const swimExpected = dayOfWeek===1 || dayOfWeek===3; // Mon or Wed
+      const swim  = !!data[d]?.natacao;
+      const gym   = !!data[d]?.academia;
+      const tenis = !!data[d]?.tenis;
 
-      if (swim && gym)       { cell.classList.add('done-both'); cell.textContent = '✓'; }
-      else if (swim)         { cell.classList.add('done-swim'); cell.textContent = '🏊'; }
-      else if (gym)          { cell.classList.add('done-gym');  cell.textContent = '🏋️'; }
-      else if (past && swimExpected && d < today) { cell.classList.add('expected-miss'); cell.textContent = '!'; }
-      else                   { cell.classList.add('empty'); cell.textContent = '·'; }
+      const marks = [];
+      if (swim)  marks.push('<span class="week-dot week-dot-swim" title="Natação"></span>');
+      if (gym)   marks.push(`<span class="week-gym-label" title="Academia">${data[d].academiaTreino || '•'}</span>`);
+      if (tenis) marks.push('<span class="week-dot week-dot-tenis" title="Tênis de mesa"></span>');
+      if (marks.length) cell.innerHTML = `<div class="week-cell-dots">${marks.join('')}</div>`;
 
       grid.appendChild(cell);
     });

@@ -1,4 +1,4 @@
-import { loadData, saveData } from '../core/storage.js';
+import { loadData, saveData, loadWorkoutDays, loadWorkoutPlans } from '../core/storage.js';
 import { todayStr, fmtDate, weekdayOf, offsetDate } from '../core/dates.js';
 import { showToast } from '../core/toast.js';
 import { dueReminders } from '../registros/payments.js';
@@ -19,9 +19,10 @@ export function renderCards() {
   ['sono','humor','ansiedade'].forEach(k => {
     document.getElementById('val-'+k).textContent = entry[k] != null ? entry[k] : '—';
   });
-  ['natacao','academia'].forEach(k => {
+  ['natacao','academia','tenis'].forEach(k => {
     document.getElementById('card-'+k).classList.toggle('done', !!entry[k]);
   });
+  document.getElementById('academia-badge').textContent = entry.academia && entry.academiaTreino ? entry.academiaTreino : '';
   document.getElementById('notes-area').value = entry.notes || '';
   document.getElementById('notes-hint').textContent = 'Salvo automaticamente';
   renderDueReminders();
@@ -57,7 +58,66 @@ export function toggleActivity(k) {
   if (!data[currentDate]) data[currentDate] = {};
   data[currentDate][k] = !data[currentDate][k];
   saveData(data); renderCards();
-  showToast(data[currentDate][k] ? '✓ '+(k==='natacao'?'Natação':'Academia')+' registrada!' : 'Desmarcado');
+  const labels = { natacao: 'Natação', academia: 'Academia', tenis: 'Tênis de mesa' };
+  showToast(data[currentDate][k] ? '✓ '+labels[k]+' registrada!' : 'Desmarcado');
+}
+
+function activeWorkoutDays() {
+  const plan = loadWorkoutPlans().find(p => !p.arquivado);
+  if (!plan) return [];
+  return loadWorkoutDays().filter(d => d.planoId === plan.id);
+}
+
+// Marking gym done asks which workout day (A/B/...) was performed, unlike
+// the plain toggles for natação/tênis — unmarking is still a simple toggle.
+export function toggleGym() {
+  const data = loadData();
+  if (!data[currentDate]) data[currentDate] = {};
+  const entry = data[currentDate];
+  if (entry.academia) {
+    entry.academia = false;
+    entry.academiaTreino = null;
+    saveData(data); renderCards(); closeGymPicker();
+    showToast('Desmarcado');
+    return;
+  }
+  const days = activeWorkoutDays();
+  if (days.length === 0) {
+    entry.academia = true;
+    saveData(data); renderCards();
+    showToast('✓ Academia registrada!');
+    return;
+  }
+  openGymPicker(days);
+}
+
+function openGymPicker(days) {
+  const el = document.getElementById('gym-treino-picker');
+  if (!el) return;
+  el.innerHTML = days.map(d => `<button type="button" class="gym-treino-option" data-action="pick" data-nome="${d.nome.replace(/"/g, '&quot;')}">${d.nome}</button>`).join('')
+    + `<button type="button" class="gym-treino-option gym-treino-cancel" data-action="cancel">Cancelar</button>`;
+  el.style.display = '';
+}
+
+function closeGymPicker() {
+  const el = document.getElementById('gym-treino-picker');
+  if (el) { el.style.display = 'none'; el.innerHTML = ''; }
+}
+
+export function initGymPicker() {
+  const el = document.getElementById('gym-treino-picker');
+  if (!el) return;
+  el.addEventListener('click', e => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    if (btn.dataset.action === 'cancel') { closeGymPicker(); return; }
+    const data = loadData();
+    if (!data[currentDate]) data[currentDate] = {};
+    data[currentDate].academia = true;
+    data[currentDate].academiaTreino = btn.dataset.nome;
+    saveData(data); renderCards(); closeGymPicker();
+    showToast('✓ Academia ('+btn.dataset.nome+') registrada!');
+  });
 }
 
 export function updVal(k) {
