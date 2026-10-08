@@ -22,7 +22,9 @@ export function renderCards() {
   ['natacao','academia','tenis'].forEach(k => {
     document.getElementById('card-'+k).classList.toggle('done', !!entry[k]);
   });
-  document.getElementById('academia-badge').textContent = entry.academia && entry.academiaTreino ? entry.academiaTreino : '';
+  document.getElementById('academia-badge').textContent = entry.academia
+    ? (entry.academiaTreino || '')
+    : (suggestedNextTreino(currentDate) || '');
   document.getElementById('notes-area').value = entry.notes || '';
   document.getElementById('notes-hint').textContent = 'Salvo automaticamente';
   renderDueReminders();
@@ -68,8 +70,40 @@ function activeWorkoutDays() {
   return loadWorkoutDays().filter(d => d.planoId === plan.id);
 }
 
-// Marking gym done asks which workout day (A/B/...) was performed, unlike
-// the plain toggles for natação/tênis — unmarking is still a simple toggle.
+// Rotation logic: replay gym history in chronological order, removing
+// each logged treino from an "owed" set (starts as the full roster).
+// The instant owed empties (a full cycle just completed), it resets to
+// the full roster for the next cycle. Whatever's left in owed at the
+// end, in plan order, is "next" to do. Processing forward (not backward)
+// is what makes this correct: scanning backward and stopping once N
+// *distinct* names are seen doesn't track real cycle boundaries, so
+// A,B,C,A (a clean second lap starting over) wrongly looked like "A,C,B
+// just completed a cycle" and re-suggested A instead of B.
+// Still matches the skip case: A, then C (skip B) leaves B owed; doing
+// A, C, B completes the cycle and wraps back to A.
+function suggestedNextTreino(excludeDate) {
+  const order = activeWorkoutDays().map(d => d.nome);
+  if (order.length === 0) return null;
+  const data = loadData();
+  const history = Object.keys(data)
+    .filter(d => d !== excludeDate && data[d]?.academia && data[d]?.academiaTreino)
+    .sort(); // chronological, oldest first
+
+  let owed = new Set(order);
+  for (const d of history) {
+    const nome = data[d].academiaTreino;
+    if (!owed.has(nome)) continue; // stale name (plan changed) or already done this cycle
+    owed.delete(nome);
+    if (owed.size === 0) owed = new Set(order);
+  }
+  const next = order.find(nome => owed.has(nome));
+  return next !== undefined ? next : order[0];
+}
+
+// Marking gym done uses the suggested next treino automatically (one
+// click, no picker) — unmarking is a simple toggle. The edit pencil on
+// the card opens the picker to override the suggestion (e.g. skipped a
+// treino for injury and want to log something else).
 export function toggleGym() {
   const data = loadData();
   if (!data[currentDate]) data[currentDate] = {};
@@ -81,13 +115,16 @@ export function toggleGym() {
     showToast('Desmarcado');
     return;
   }
+  const nome = suggestedNextTreino(currentDate);
+  entry.academia = true;
+  entry.academiaTreino = nome;
+  saveData(data); renderCards();
+  showToast(nome ? '✓ Academia ('+nome+') registrada!' : '✓ Academia registrada!');
+}
+
+export function editGymPick() {
   const days = activeWorkoutDays();
-  if (days.length === 0) {
-    entry.academia = true;
-    saveData(data); renderCards();
-    showToast('✓ Academia registrada!');
-    return;
-  }
+  if (days.length === 0) { showToast('Nenhum treino cadastrado no plano atual.', true); return; }
   openGymPicker(days);
 }
 

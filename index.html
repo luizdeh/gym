@@ -117,6 +117,7 @@
           <span>Natação</span>
         </div>
         <div class="act-card" id="card-academia" onclick="toggleGym()" role="button" aria-label="Marcar academia">
+          <button class="act-card-edit" onclick="event.stopPropagation(); editGymPick()" title="Editar treino"><i class="ti ti-pencil"></i></button>
           <span class="act-card-badge" id="academia-badge"></span>
           <i class="ti ti-barbell" style="font-size:64px"></i><span>Academia</span>
         </div>
@@ -190,6 +191,23 @@
 
       <p class="section-title" style="margin-bottom:6px">Últimas 4 semanas</p>
       <div id="act-weeks-container"></div>
+
+      <div class="act-log-card">
+        <div class="act-log-header" id="act-log-toggle">
+          <span>Log</span>
+          <i class="ti ti-chevron-down"></i>
+        </div>
+        <div class="act-log-body" id="act-log-body" style="display:none">
+          <div class="act-log-nav">
+            <button id="act-log-prev" title="Mês anterior"><i class="ti ti-chevron-left"></i></button>
+            <span id="act-log-month-label"></span>
+            <button id="act-log-next" title="Próximo mês"><i class="ti ti-chevron-right"></i></button>
+          </div>
+          <div class="act-week-header" id="act-log-weekday-header"></div>
+          <div class="act-week-grid" id="act-log-grid"></div>
+          <div class="act-log-totals" id="act-log-totals"></div>
+        </div>
+      </div>
     </div>
 
     <!-- ═══ TRADING ═══ -->
