@@ -8,6 +8,7 @@ const PAYMENT_TAGS_KEY = 'payment_tags_v1';
 const EXERCISES_KEY = 'exercises_v1';
 const WORKOUT_DAYS_KEY = 'workout_days_v1';
 const WORKOUT_PLANS_KEY = 'workout_plans_v1';
+const EQUIPAMENTOS_KEY = 'equipamentos_v1';
 
 export function loadData()      { try { return JSON.parse(localStorage.getItem(STORE_KEY))    || {}; } catch(e) { return {}; } }
 export function saveData(d)     { localStorage.setItem(STORE_KEY, JSON.stringify(d)); }
@@ -29,3 +30,5 @@ export function loadWorkoutDays()  { try { return JSON.parse(localStorage.getIte
 export function saveWorkoutDays(d) { localStorage.setItem(WORKOUT_DAYS_KEY, JSON.stringify(d)); }
 export function loadWorkoutPlans()  { try { return JSON.parse(localStorage.getItem(WORKOUT_PLANS_KEY))  || []; } catch(e) { return []; } }
 export function saveWorkoutPlans(d) { localStorage.setItem(WORKOUT_PLANS_KEY, JSON.stringify(d)); }
+export function loadEquipamentos()  { try { return JSON.parse(localStorage.getItem(EQUIPAMENTOS_KEY))  || []; } catch(e) { return []; } }
+export function saveEquipamentos(d) { localStorage.setItem(EQUIPAMENTOS_KEY, JSON.stringify(d)); }

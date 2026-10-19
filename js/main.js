@@ -4,7 +4,8 @@ import { mountPayments, toggleNewPayment, mountTagsPanel, toggleTagsPanel, mount
 
 import {
   renderCards, changeDate, toggleActivity, toggleGym, editGymPick, updVal,
-  openEdit, closeEdit, saveEntry, initNotesAutosave, initGymPicker
+  openEdit, closeEdit, saveEntry, initNotesAutosave, initGymPicker,
+  toggleWorkoutLog, initWorkoutLog
 } from './dashboard/today.js';
 import { setWellnessView } from './dashboard/charts.js';
 
@@ -20,7 +21,7 @@ import { initActLog } from './activities/activities.js';
 // Bridge for the inline onclick="" / oninput="" attributes still used in index.html
 Object.assign(window, {
   showPage, goToPayment, toggleNewPayment, toggleTagsPanel, toggleFilterPanel, exportJSON, importJSON,
-  changeDate, toggleActivity, toggleGym, editGymPick, updVal, openEdit, closeEdit, saveEntry,
+  changeDate, toggleActivity, toggleGym, editGymPick, toggleWorkoutLog, updVal, openEdit, closeEdit, saveEntry,
   setWellnessView,
   updateTradeCalc, saveTrade, deleteTrade, clearTradeForm, changeTradingDate,
   setTradingView,
@@ -33,6 +34,7 @@ mountTagsPanel('tags-panel');
 mountFilterPanel('filter-panel');
 initWorkouts();
 initGymPicker();
+initWorkoutLog();
 initActLog();
 initNotesAutosave();
 renderCards();

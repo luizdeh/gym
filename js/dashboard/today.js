@@ -1,4 +1,4 @@
-import { loadData, saveData, loadWorkoutDays, loadWorkoutPlans } from '../core/storage.js';
+import { loadData, saveData, loadWorkoutDays, loadWorkoutPlans, loadExercises, loadEquipamentos } from '../core/storage.js';
 import { todayStr, fmtDate, weekdayOf, offsetDate } from '../core/dates.js';
 import { showToast } from '../core/toast.js';
 import { dueReminders } from '../registros/payments.js';
@@ -6,6 +6,7 @@ import { dueReminders } from '../registros/payments.js';
 export let currentDate = todayStr();
 let editField = null;
 let notesTimer = null;
+let workoutLogOpen = false;
 
 export function renderCards() {
   const data  = loadData();
@@ -28,6 +29,7 @@ export function renderCards() {
   document.getElementById('notes-area').value = entry.notes || '';
   document.getElementById('notes-hint').textContent = 'Salvo automaticamente';
   renderDueReminders();
+  renderWorkoutLogToggle();
 }
 
 function renderDueReminders() {
@@ -111,6 +113,7 @@ export function toggleGym() {
   if (entry.academia) {
     entry.academia = false;
     entry.academiaTreino = null;
+    entry.treinoLog = null;
     saveData(data); renderCards(); closeGymPicker();
     showToast('Desmarcado');
     return;
@@ -150,10 +153,202 @@ export function initGymPicker() {
     if (btn.dataset.action === 'cancel') { closeGymPicker(); return; }
     const data = loadData();
     if (!data[currentDate]) data[currentDate] = {};
+    if (data[currentDate].academiaTreino !== btn.dataset.nome) data[currentDate].treinoLog = null;
     data[currentDate].academia = true;
     data[currentDate].academiaTreino = btn.dataset.nome;
     saveData(data); renderCards(); closeGymPicker();
     showToast('✓ Academia ('+btn.dataset.nome+') registrada!');
+  });
+}
+
+// ═══ WORKOUT SET LOG ═══
+// Per-set weight/reps for the day's chosen Treino, including extra
+// warmup sets beyond the template. Only meaningful once a Treino is
+// picked for the day (entry.academia + entry.academiaTreino); applies
+// going forward only, nothing retroactive to days logged before this.
+
+function getTreinoTemplate(nome) {
+  const plan = loadWorkoutPlans().find(p => !p.arquivado);
+  if (!plan || !nome) return [];
+  const day = loadWorkoutDays().find(d => d.planoId === plan.id && d.nome === nome);
+  if (!day || !day.exercicios || day.exercicios.length === 0) return [];
+  const groups = Array.isArray(day.exercicios[0]) ? day.exercicios : day.exercicios.map(x => [x]);
+  return groups.flat();
+}
+
+function wlogSetRowHtml(s, unidade) {
+  const corporal = !!s.corporal;
+  const warmup = !!s.aquecimento;
+  const isPos = unidade === 'pos';
+  return `
+    <div class="wlog-row">
+      <input type="number" class="trade-input wlog-peso" placeholder="${isPos ? 'pos' : 'kg'}" step="${isPos ? '1' : '0.5'}" min="${isPos ? '1' : '0'}" value="${corporal ? '' : (s.peso ?? '')}" ${corporal ? 'disabled' : ''}>
+      <input type="number" class="trade-input wlog-reps" placeholder="reps" min="0" step="1" value="${s.reps ?? ''}">
+      <div class="wlog-flags">
+        <button type="button" class="wlog-flag-btn wlog-btn-wm${warmup ? ' active' : ''}" data-action="wlog-toggle-wm" title="Aquecimento">WM</button>
+        ${isPos ? '' : `<button type="button" class="wlog-flag-btn wlog-btn-bw${corporal ? ' active' : ''}" data-action="wlog-toggle-bw" title="Peso corporal">BW</button>`}
+      </div>
+      <button type="button" class="trade-row-del" data-action="wlog-remove-set" title="Remover"><i class="ti ti-trash"></i></button>
+    </div>`;
+}
+
+function unidadeFor(ex) {
+  if (!ex || !ex.equipamentoId) return 'kg';
+  const eq = loadEquipamentos().find(q => q.id === ex.equipamentoId);
+  return eq && eq.unidade === 'pos' ? 'pos' : 'kg';
+}
+
+function wlogExerciseBlockHtml(ex, sets) {
+  const unidade = unidadeFor(ex);
+  return `
+    <div class="wlog-exercise" data-exercicio-id="${ex.id}" data-unidade="${unidade}">
+      <div class="wlog-exercise-header">
+        <div class="wlog-exercise-name">${ex.nome}</div>
+        <button type="button" class="wlog-exercise-del" data-action="wlog-remove-exercise" title="Remover exercício"><i class="ti ti-x"></i></button>
+      </div>
+      <div class="wlog-sets">${sets.map(s => wlogSetRowHtml(s, unidade)).join('')}</div>
+      <button type="button" class="wlog-add-set" data-action="wlog-add-set">+ Série</button>
+    </div>`;
+}
+
+function wlogAddExerciseHtml(usedIds) {
+  const options = loadExercises().filter(e => !usedIds.includes(e.id));
+  if (options.length === 0) return '';
+  return `
+    <div class="wlog-add-exercise" id="wlog-add-exercise">
+      <select class="trade-input" id="wlog-exercise-select">
+        <option value="">Adicionar exercício...</option>
+        ${options.map(e => `<option value="${e.id}">${e.nome}</option>`).join('')}
+      </select>
+      <button type="button" class="wlog-add-set" data-action="wlog-add-exercise">+ Exercício</button>
+    </div>`;
+}
+
+function refreshWlogExerciseOptions() {
+  const panelEl = document.getElementById('workout-log-panel');
+  const usedIds = Array.from(panelEl.querySelectorAll('.wlog-exercise')).map(el => Number(el.dataset.exercicioId));
+  const existing = document.getElementById('wlog-add-exercise');
+  const html = wlogAddExerciseHtml(usedIds);
+  if (existing) existing.outerHTML = html || '<div id="wlog-add-exercise" style="display:none"></div>';
+}
+
+function buildWorkoutLogPanel() {
+  const data = loadData();
+  const entry = data[currentDate] || {};
+  const template = getTreinoTemplate(entry.academiaTreino);
+  const exercises = loadExercises();
+  const savedLog = entry.treinoLog || [];
+
+  const ids = [];
+  template.forEach(t => { if (!ids.includes(t.exercicioId)) ids.push(t.exercicioId); });
+  savedLog.forEach(l => { if (!ids.includes(l.exercicioId)) ids.push(l.exercicioId); });
+
+  const panelEl = document.getElementById('workout-log-panel');
+
+  const blocksHtml = ids.map(exId => {
+    const ex = exercises.find(e => e.id === exId);
+    if (!ex) return '';
+    const tmpl = template.find(t => t.exercicioId === exId);
+    const saved = savedLog.find(l => l.exercicioId === exId);
+    let sets = saved ? saved.sets : [];
+    if (sets.length === 0 && tmpl) {
+      sets = Array.from({ length: tmpl.series }, () => ({ peso: '', reps: tmpl.repeticoes, aquecimento: false }));
+    }
+    if (sets.length === 0) sets = [{ peso: '', reps: '', aquecimento: false }];
+    return wlogExerciseBlockHtml(ex, sets);
+  }).join('');
+
+  panelEl.innerHTML = (blocksHtml || `<div class="ledger-empty">Este treino não tem exercícios cadastrados.</div>`)
+    + wlogAddExerciseHtml(ids) + `
+    <div class="btn-row">
+      <button class="btn-save" data-action="wlog-save">Salvar</button>
+      <button class="btn-cancel" data-action="wlog-close">Fechar</button>
+    </div>`;
+}
+
+function readWorkoutLog() {
+  return Array.from(document.querySelectorAll('#workout-log-panel .wlog-exercise')).map(exEl => {
+    const exercicioId = Number(exEl.dataset.exercicioId);
+    const sets = Array.from(exEl.querySelectorAll('.wlog-row'))
+      .map(rowEl => {
+        const corporal = rowEl.querySelector('.wlog-btn-bw')?.classList.contains('active') || false;
+        const pesoRaw = parseFloat(rowEl.querySelector('.wlog-peso').value);
+        return {
+          peso: corporal ? null : (isNaN(pesoRaw) ? null : pesoRaw),
+          reps: parseInt(rowEl.querySelector('.wlog-reps').value) || null,
+          aquecimento: rowEl.querySelector('.wlog-btn-wm').classList.contains('active'),
+          corporal,
+        };
+      })
+      .filter(s => s.corporal || s.peso != null);
+    return { exercicioId, sets };
+  }).filter(e => e.sets.length > 0);
+}
+
+function closeWorkoutLogPanel() {
+  workoutLogOpen = false;
+  const panelEl = document.getElementById('workout-log-panel');
+  if (panelEl) { panelEl.style.display = 'none'; panelEl.innerHTML = ''; }
+}
+
+export function toggleWorkoutLog() {
+  workoutLogOpen = !workoutLogOpen;
+  const panelEl = document.getElementById('workout-log-panel');
+  if (!panelEl) return;
+  if (workoutLogOpen) { buildWorkoutLogPanel(); panelEl.style.display = ''; }
+  else { panelEl.style.display = 'none'; panelEl.innerHTML = ''; }
+}
+
+function renderWorkoutLogToggle() {
+  const toggleEl = document.getElementById('workout-log-toggle');
+  if (!toggleEl) return;
+  const entry = loadData()[currentDate] || {};
+  const show = !!(entry.academia && entry.academiaTreino);
+  toggleEl.style.display = show ? '' : 'none';
+  if (!show) closeWorkoutLogPanel();
+}
+
+export function initWorkoutLog() {
+  const panelEl = document.getElementById('workout-log-panel');
+  if (!panelEl) return;
+  panelEl.addEventListener('click', e => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    if (btn.dataset.action === 'wlog-add-set') {
+      const exEl = btn.closest('.wlog-exercise');
+      exEl.querySelector('.wlog-sets')
+        .insertAdjacentHTML('beforeend', wlogSetRowHtml({ peso: '', reps: '', aquecimento: false }, exEl.dataset.unidade));
+    } else if (btn.dataset.action === 'wlog-remove-set') {
+      btn.closest('.wlog-row').remove();
+    } else if (btn.dataset.action === 'wlog-toggle-wm') {
+      btn.classList.toggle('active');
+    } else if (btn.dataset.action === 'wlog-toggle-bw') {
+      const isActive = btn.classList.toggle('active');
+      const pesoInput = btn.closest('.wlog-row').querySelector('.wlog-peso');
+      pesoInput.disabled = isActive;
+      if (isActive) pesoInput.value = '';
+    } else if (btn.dataset.action === 'wlog-remove-exercise') {
+      btn.closest('.wlog-exercise').remove();
+      refreshWlogExerciseOptions();
+    } else if (btn.dataset.action === 'wlog-add-exercise') {
+      const select = document.getElementById('wlog-exercise-select');
+      const exId = Number(select.value);
+      if (!exId) return;
+      const ex = loadExercises().find(e => e.id === exId);
+      if (!ex) return;
+      document.getElementById('wlog-add-exercise')
+        .insertAdjacentHTML('beforebegin', wlogExerciseBlockHtml(ex, [{ peso: '', reps: '', aquecimento: false }]));
+      refreshWlogExerciseOptions();
+    } else if (btn.dataset.action === 'wlog-close') {
+      closeWorkoutLogPanel();
+    } else if (btn.dataset.action === 'wlog-save') {
+      const data = loadData();
+      if (!data[currentDate]) data[currentDate] = {};
+      data[currentDate].treinoLog = readWorkoutLog();
+      saveData(data);
+      showToast('Séries salvas!');
+      closeWorkoutLogPanel();
+    }
   });
 }
 

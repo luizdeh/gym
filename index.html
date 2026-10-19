@@ -127,6 +127,11 @@
       </div>
       <div class="gym-treino-picker" id="gym-treino-picker" style="display:none"></div>
 
+      <div class="workout-log-toggle" id="workout-log-toggle" style="display:none" onclick="toggleWorkoutLog()">
+        <i class="ti ti-clipboard-list"></i> <span>Registrar séries de hoje</span>
+      </div>
+      <div class="workout-log-panel" id="workout-log-panel" style="display:none"></div>
+
       <div class="notes-block">
         <p class="section-title"><i class="ti ti-notes"></i> Anotações</p>
         <textarea id="notes-area" placeholder="Observações do dia..."></textarea>
@@ -389,6 +394,12 @@
     <!-- ═══ TREINOS ═══ -->
     <div class="page" id="page-treinos">
       <p class="page-header">Treinos</p>
+
+      <div class="section-title-row">
+        <p class="section-title">Equipamentos</p>
+        <button class="icon-btn" data-action="eq-new" title="Novo equipamento"><i class="ti ti-plus"></i></button>
+      </div>
+      <div id="equipamentos-list" style="margin-bottom:1.5rem"></div>
 
       <div class="section-title-row">
         <p class="section-title">Exercícios</p>

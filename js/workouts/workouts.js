@@ -1,24 +1,110 @@
 import {
   loadExercises, saveExercises, loadWorkoutDays, saveWorkoutDays,
-  loadWorkoutPlans, saveWorkoutPlans,
+  loadWorkoutPlans, saveWorkoutPlans, loadEquipamentos, saveEquipamentos,
 } from '../core/storage.js';
 import { todayStr, fmtDate } from '../core/dates.js';
 import { showToast } from '../core/toast.js';
 
 let exEditingId = null;
 let exAddingNew = false;
+let eqEditingId = null;
+let eqAddingNew = false;
 let dayEditingId = null;
 let dayAddingNew = false;
 let planEditingId = null;
 const expandedArchivedIds = new Set();
 
-// ═══ EXERCÍCIOS ═══
+// ═══ EQUIPAMENTOS ═══
+// A physical machine whose load isn't tracked per-exercise but per-slot: an
+// exercise points at one of these (equipamentoId) instead of carrying its
+// own unit, so when the gym swaps a machine out, editing the one equipamento
+// entry (name/unit) updates every exercise that uses it — no per-exercise
+// retagging.
 
-function exerciseRowHtml(e) {
+function equipamentoRowHtml(eq) {
   return `
     <div class="ledger-row">
       <div class="ledger-row-main">
-        <div class="ledger-row-title">${e.nome}</div>
+        <div class="ledger-row-title">${eq.nome} <span class="ex-unit-tag">${eq.unidade === 'pos' ? 'pino' : 'kg'}</span></div>
+      </div>
+      <button class="trade-row-edit" data-action="eq-edit" data-id="${eq.id}" title="Editar"><i class="ti ti-pencil"></i></button>
+      <button class="trade-row-del" data-action="eq-delete" data-id="${eq.id}" title="Remover"><i class="ti ti-trash"></i></button>
+    </div>`;
+}
+
+function equipamentoFormHtml(eq) {
+  const unidade = eq && eq.unidade === 'pos' ? 'pos' : 'kg';
+  return `
+    <div class="ledger-form">
+      <div class="trade-form-group full">
+        <label class="trade-label">Nome do equipamento</label>
+        <input type="text" class="trade-input" id="eq-f-nome" placeholder="ex: Puxada / Remada" value="${eq ? eq.nome : ''}">
+      </div>
+      <div class="trade-form-group full">
+        <label class="trade-label">Unidade de carga</label>
+        <div class="wlog-flags">
+          <button type="button" class="wlog-flag-btn${unidade === 'kg' ? ' active' : ''}" data-action="eq-set-unidade" data-unidade="kg">KG</button>
+          <button type="button" class="wlog-flag-btn${unidade === 'pos' ? ' active' : ''}" data-action="eq-set-unidade" data-unidade="pos" title="Posição do pino, para máquinas sem peso em kg marcado">POS</button>
+        </div>
+        <input type="hidden" id="eq-f-unidade" value="${unidade}">
+      </div>
+      <div class="btn-row">
+        <button class="btn-save" data-action="eq-save" data-id="${eq ? eq.id : ''}">Salvar</button>
+        <button class="btn-cancel" data-action="eq-cancel">Cancelar</button>
+      </div>
+    </div>`;
+}
+
+export function renderEquipamentos() {
+  const el = document.getElementById('equipamentos-list');
+  if (!el) return;
+  const items = loadEquipamentos();
+  if (items.length === 0 && !eqAddingNew) {
+    el.innerHTML = `<div class="ledger-empty">Nenhum equipamento cadastrado.</div>`;
+    return;
+  }
+  const newHtml = eqAddingNew ? equipamentoFormHtml(null) : '';
+  el.innerHTML = newHtml + items.map(eq => eq.id === eqEditingId ? equipamentoFormHtml(eq) : equipamentoRowHtml(eq)).join('');
+}
+
+function saveEquipamento(id) {
+  const nome = document.getElementById('eq-f-nome').value.trim();
+  if (!nome) { showToast('Dê um nome ao equipamento.', true); return; }
+  const unidade = document.getElementById('eq-f-unidade').value === 'pos' ? 'pos' : 'kg';
+  const equipamentos = loadEquipamentos();
+  if (id) {
+    const eq = equipamentos.find(x => x.id === id);
+    if (eq) { eq.nome = nome; eq.unidade = unidade; }
+  } else {
+    equipamentos.push({ id: Date.now(), nome, unidade });
+  }
+  saveEquipamentos(equipamentos);
+  eqEditingId = null;
+  eqAddingNew = false;
+  renderEquipamentos();
+  renderExercicios();
+  showToast(id ? 'Equipamento atualizado!' : 'Equipamento criado!');
+}
+
+function deleteEquipamento(id) {
+  if (!confirm('Remover este equipamento? Exercícios vinculados a ele passarão a usar peso livre (kg).')) return;
+  saveEquipamentos(loadEquipamentos().filter(eq => eq.id !== id));
+  const exercises = loadExercises();
+  exercises.forEach(e => { if (e.equipamentoId === id) e.equipamentoId = null; });
+  saveExercises(exercises);
+  renderEquipamentos();
+  renderExercicios();
+  showToast('Equipamento removido.');
+}
+
+// ═══ EXERCÍCIOS ═══
+
+function exerciseRowHtml(e) {
+  const eq = e.equipamentoId ? loadEquipamentos().find(q => q.id === e.equipamentoId) : null;
+  return `
+    <div class="ledger-row">
+      <div class="ledger-row-main">
+        <div class="ledger-row-title">${e.nome}${eq ? ` <span class="ex-unit-tag">${eq.nome}</span>` : ''}</div>
       </div>
       <button class="trade-row-edit" data-action="ex-edit" data-id="${e.id}" title="Editar"><i class="ti ti-pencil"></i></button>
       <button class="trade-row-del" data-action="ex-delete" data-id="${e.id}" title="Remover"><i class="ti ti-trash"></i></button>
@@ -26,11 +112,19 @@ function exerciseRowHtml(e) {
 }
 
 function exerciseFormHtml(e) {
+  const equipamentos = loadEquipamentos();
   return `
     <div class="ledger-form">
       <div class="trade-form-group full">
         <label class="trade-label">Nome do exercício</label>
         <input type="text" class="trade-input" id="ex-f-nome" placeholder="ex: Levantamento terra" value="${e ? e.nome : ''}">
+      </div>
+      <div class="trade-form-group full">
+        <label class="trade-label">Equipamento (opcional)</label>
+        <select class="trade-input" id="ex-f-equipamento">
+          <option value="">Nenhum (peso livre)</option>
+          ${equipamentos.map(eq => `<option value="${eq.id}" ${e && e.equipamentoId === eq.id ? 'selected' : ''}>${eq.nome}</option>`).join('')}
+        </select>
       </div>
       <div class="btn-row">
         <button class="btn-save" data-action="ex-save" data-id="${e ? e.id : ''}">Salvar</button>
@@ -54,12 +148,13 @@ export function renderExercicios() {
 function saveExercise(id) {
   const nome = document.getElementById('ex-f-nome').value.trim();
   if (!nome) { showToast('Dê um nome ao exercício.', true); return; }
+  const equipamentoId = Number(document.getElementById('ex-f-equipamento').value) || null;
   const exercises = loadExercises();
   if (id) {
     const e = exercises.find(x => x.id === id);
-    if (e) e.nome = nome;
+    if (e) { e.nome = nome; e.equipamentoId = equipamentoId; }
   } else {
-    exercises.push({ id: Date.now(), nome });
+    exercises.push({ id: Date.now(), nome, equipamentoId });
   }
   saveExercises(exercises);
   exEditingId = null;
@@ -374,6 +469,7 @@ export function renderPlanSection() {
 }
 
 export function renderWorkouts() {
+  renderEquipamentos();
   renderExercicios();
   renderPlanSection();
 }
@@ -391,6 +487,16 @@ export function initWorkouts() {
     else if (action === 'ex-cancel') { exEditingId = null; exAddingNew = false; renderExercicios(); }
     else if (action === 'ex-save') saveExercise(id);
     else if (action === 'ex-delete') deleteExercise(Number(btn.dataset.id));
+
+    else if (action === 'eq-new') { eqAddingNew = true; eqEditingId = null; renderEquipamentos(); }
+    else if (action === 'eq-edit') { eqEditingId = Number(btn.dataset.id); eqAddingNew = false; renderEquipamentos(); }
+    else if (action === 'eq-cancel') { eqEditingId = null; eqAddingNew = false; renderEquipamentos(); }
+    else if (action === 'eq-save') saveEquipamento(id);
+    else if (action === 'eq-delete') deleteEquipamento(Number(btn.dataset.id));
+    else if (action === 'eq-set-unidade') {
+      document.getElementById('eq-f-unidade').value = btn.dataset.unidade;
+      btn.parentElement.querySelectorAll('.wlog-flag-btn').forEach(b => b.classList.toggle('active', b === btn));
+    }
 
     else if (action === 'plan-create') {
       const nome = document.getElementById('plan-f-nome').value.trim();
