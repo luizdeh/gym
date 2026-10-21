@@ -106,6 +106,10 @@ body { font-family: var(--font-sans); background: var(--surface-0); color: var(-
 .gym-treino-option:hover { background: var(--surface-1); color: var(--text-primary); }
 .gym-treino-cancel { color: var(--text-muted); border-style: dashed; }
 
+.last-workout-export { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin: 0 0 10px; cursor: pointer; font-size: 11px; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; transition: color 0.12s; }
+.last-workout-export:hover { color: var(--text-secondary); }
+.last-workout-export i { font-size: 14px; }
+
 .workout-log-toggle { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border: 0.5px solid var(--border-strong); border-radius: 12px; padding: 10px 14px; margin: 0 0 1.5rem; cursor: pointer; font-size: 13px; color: var(--text-secondary); transition: background 0.12s; }
 .workout-log-toggle:hover { background: var(--surface-1); }
 .workout-log-panel { background: var(--surface-2); border: 0.5px solid var(--border-strong); border-radius: 12px; padding: 1rem 1.25rem; margin: 0 0 1.5rem; }

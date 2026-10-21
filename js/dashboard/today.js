@@ -352,6 +352,86 @@ export function initWorkoutLog() {
   });
 }
 
+// ═══ NEXT WORKOUT EXPORT ═══
+// Plain-text cheat sheet for the Treino you're about to do next,
+// meant for pasting into WhatsApp before heading to the gym. Main
+// section = working sets from the last time THAT SAME Treino letter
+// was logged. Below it, a one-time reminder of any exercise that was
+// in the most recently logged workout's template but didn't actually
+// get logged that day (e.g. skipped for time) — pulling that
+// exercise's last-known working sets so you know what to aim to beat.
+// This reminder only ever looks at the single most recent workout; it
+// doesn't chain further back once that workout has been superseded.
+
+function wlogWorkingSets(sets) {
+  return (sets || []).filter(s => !s.aquecimento);
+}
+
+function fmtWlogSet(s) {
+  return (s.corporal ? 'BW' : s.peso) + 'x' + s.reps;
+}
+
+function exerciseExportBlock(ex, sets) {
+  const lines = wlogWorkingSets(sets).map(fmtWlogSet);
+  if (lines.length === 0) return '';
+  return ex.nome + '\n' + lines.join('\n');
+}
+
+export function exportLastWorkout() {
+  const data = loadData();
+  const exercises = loadExercises();
+  const loggedDates = Object.keys(data)
+    .filter(d => data[d]?.academia && data[d]?.academiaTreino && data[d]?.treinoLog?.length)
+    .sort();
+
+  const nextTreino = suggestedNextTreino(todayStr());
+  if (!nextTreino) { showToast('Nenhum treino cadastrado no plano atual.', true); return; }
+
+  const mainDate = loggedDates.filter(d => data[d].academiaTreino === nextTreino).pop();
+  if (!mainDate) { showToast('Nenhum treino ' + nextTreino + ' registrado ainda.', true); return; }
+
+  const mainLog = data[mainDate].treinoLog;
+  const mainBlocks = mainLog
+    .map(l => {
+      const ex = exercises.find(e => e.id === l.exercicioId);
+      return ex ? exerciseExportBlock(ex, l.sets) : '';
+    })
+    .filter(Boolean);
+
+  let text = 'Último treino\n\n' + mainBlocks.join('\n\n');
+
+  const lastDate = loggedDates[loggedDates.length - 1];
+  const lastEntry = data[lastDate];
+  const template = getTreinoTemplate(lastEntry.academiaTreino);
+  const loggedIds = lastEntry.treinoLog.map(l => l.exercicioId);
+  const skipped = template.filter(t => !loggedIds.includes(t.exercicioId));
+
+  if (skipped.length > 0) {
+    const priorDates = loggedDates.filter(d => d < lastDate).sort().reverse();
+    const skippedBlocks = skipped
+      .map(t => {
+        const ex = exercises.find(e => e.id === t.exercicioId);
+        if (!ex) return '';
+        for (const d of priorDates) {
+          const priorEntry = data[d].treinoLog.find(l => l.exercicioId === t.exercicioId);
+          if (!priorEntry) continue;
+          const block = exerciseExportBlock(ex, priorEntry.sets);
+          if (block) return block;
+        }
+        return '';
+      })
+      .filter(Boolean);
+
+    if (skippedBlocks.length > 0) {
+      text += '\n\n---\nFicou para trás (Treino ' + lastEntry.academiaTreino + ')\n\n' + skippedBlocks.join('\n\n');
+    }
+  }
+
+  navigator.clipboard.writeText(text)
+    .then(() => showToast('Copiado!'))
+    .catch(() => showToast('Erro ao copiar.', true));
+}
+
 export function updVal(k) {
   const v = parseFloat(document.getElementById('r-'+k).value);
   document.getElementById('rv-'+k).textContent = k==='sono' ? v+'h' : v;
