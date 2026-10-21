@@ -14,6 +14,25 @@ let dayAddingNew = false;
 let planEditingId = null;
 const expandedArchivedIds = new Set();
 
+// ═══ COLLAPSIBLE SECTIONS (Equipamentos / Exercícios) ═══
+// Collapsed by default to keep the plan/dias de treino cards front and
+// center; auto-expand when adding/editing so the form is visible.
+
+function toggleCollapsible(key) {
+  const header = document.querySelector(`[data-action="${key === 'equipamentos' ? 'eq' : 'ex'}-toggle-collapse"]`);
+  const body = document.getElementById(`${key}-body`);
+  const open = body.style.display !== 'none';
+  body.style.display = open ? 'none' : '';
+  header.classList.toggle('open', !open);
+}
+
+function expandCollapsible(key) {
+  const header = document.querySelector(`[data-action="${key === 'equipamentos' ? 'eq' : 'ex'}-toggle-collapse"]`);
+  const body = document.getElementById(`${key}-body`);
+  body.style.display = '';
+  header.classList.add('open');
+}
+
 // ═══ EQUIPAMENTOS ═══
 // A physical machine whose load isn't tracked per-exercise but per-slot: an
 // exercise points at one of these (equipamentoId) instead of carrying its
@@ -482,14 +501,15 @@ export function initWorkouts() {
     const action = btn.dataset.action;
     const id = Number(btn.dataset.id) || null;
 
-    if (action === 'ex-new') { exAddingNew = true; exEditingId = null; renderExercicios(); }
-    else if (action === 'ex-edit') { exEditingId = Number(btn.dataset.id); exAddingNew = false; renderExercicios(); }
+    if (action === 'ex-new') { exAddingNew = true; exEditingId = null; renderExercicios(); expandCollapsible('exercicios'); }
+    else if (action === 'ex-edit') { exEditingId = Number(btn.dataset.id); exAddingNew = false; renderExercicios(); expandCollapsible('exercicios'); }
     else if (action === 'ex-cancel') { exEditingId = null; exAddingNew = false; renderExercicios(); }
     else if (action === 'ex-save') saveExercise(id);
     else if (action === 'ex-delete') deleteExercise(Number(btn.dataset.id));
+    else if (action === 'ex-toggle-collapse') toggleCollapsible('exercicios');
 
-    else if (action === 'eq-new') { eqAddingNew = true; eqEditingId = null; renderEquipamentos(); }
-    else if (action === 'eq-edit') { eqEditingId = Number(btn.dataset.id); eqAddingNew = false; renderEquipamentos(); }
+    else if (action === 'eq-new') { eqAddingNew = true; eqEditingId = null; renderEquipamentos(); expandCollapsible('equipamentos'); }
+    else if (action === 'eq-edit') { eqEditingId = Number(btn.dataset.id); eqAddingNew = false; renderEquipamentos(); expandCollapsible('equipamentos'); }
     else if (action === 'eq-cancel') { eqEditingId = null; eqAddingNew = false; renderEquipamentos(); }
     else if (action === 'eq-save') saveEquipamento(id);
     else if (action === 'eq-delete') deleteEquipamento(Number(btn.dataset.id));
@@ -497,6 +517,7 @@ export function initWorkouts() {
       document.getElementById('eq-f-unidade').value = btn.dataset.unidade;
       btn.parentElement.querySelectorAll('.wlog-flag-btn').forEach(b => b.classList.toggle('active', b === btn));
     }
+    else if (action === 'eq-toggle-collapse') toggleCollapsible('equipamentos');
 
     else if (action === 'plan-create') {
       const nome = document.getElementById('plan-f-nome').value.trim();

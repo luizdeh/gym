@@ -183,6 +183,7 @@ body { font-family: var(--font-sans); background: var(--surface-0); color: var(-
 .act-log-header:hover { background: var(--surface-1); }
 .act-log-header i { color: var(--text-muted); transition: transform 0.15s; }
 .act-log-header.open i { transform: rotate(180deg); }
+.act-log-header-right { display: flex; align-items: center; gap: 8px; }
 .act-log-body { padding: 0 16px 16px; }
 .act-log-body .week-cell { background: var(--surface-1); }
 .act-log-nav { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 12px; }

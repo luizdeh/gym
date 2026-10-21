@@ -398,25 +398,39 @@
     <div class="page" id="page-treinos">
       <p class="page-header">Treinos</p>
 
-      <div class="section-title-row">
-        <p class="section-title">Equipamentos</p>
-        <button class="icon-btn" data-action="eq-new" title="Novo equipamento"><i class="ti ti-plus"></i></button>
-      </div>
-      <div id="equipamentos-list" style="margin-bottom:1.5rem"></div>
-
-      <div class="section-title-row">
-        <p class="section-title">Exercícios</p>
-        <button class="icon-btn" data-action="ex-new" title="Novo exercício"><i class="ti ti-plus"></i></button>
-      </div>
-      <div id="exercicios-list"></div>
-
-      <div id="plan-header" style="margin-top:1.5rem"></div>
+      <div id="plan-header"></div>
 
       <div class="section-title-row" id="workout-days-header" style="margin-top:1rem">
         <p class="section-title">Dias de treino</p>
         <button class="icon-btn" data-action="wd-new" title="Novo dia de treino"><i class="ti ti-plus"></i></button>
       </div>
       <div id="workout-days-list"></div>
+
+      <div class="act-log-card" style="margin-top:1.5rem">
+        <div class="act-log-header" data-action="eq-toggle-collapse">
+          <span>Equipamentos</span>
+          <div class="act-log-header-right">
+            <button class="icon-btn" data-action="eq-new" title="Novo equipamento"><i class="ti ti-plus"></i></button>
+            <i class="ti ti-chevron-down"></i>
+          </div>
+        </div>
+        <div class="act-log-body" id="equipamentos-body" style="display:none">
+          <div id="equipamentos-list"></div>
+        </div>
+      </div>
+
+      <div class="act-log-card" style="margin-top:0.75rem">
+        <div class="act-log-header" data-action="ex-toggle-collapse">
+          <span>Exercícios</span>
+          <div class="act-log-header-right">
+            <button class="icon-btn" data-action="ex-new" title="Novo exercício"><i class="ti ti-plus"></i></button>
+            <i class="ti ti-chevron-down"></i>
+          </div>
+        </div>
+        <div class="act-log-body" id="exercicios-body" style="display:none">
+          <div id="exercicios-list"></div>
+        </div>
+      </div>
 
       <div class="section-title-row" style="margin-top:1.5rem">
         <p class="section-title">Planos arquivados</p>
