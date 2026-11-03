@@ -5,6 +5,10 @@ const MONTHS_PT = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho'
 // wDates/month grids start on Monday, so headers must too (WEEKDAYS_SHORT is Sunday-first).
 const MONDAY_FIRST_LABELS = [1,2,3,4,5,6,0].map(i => WEEKDAYS_SHORT[i]);
 
+// Pool days (Date.getDay(): Mon=1, Wed=3). A holiday on one of these
+// removes it from that week's expected swim sessions.
+const SWIM_WEEKDAYS = [1, 3];
+
 let logOpen = false;
 let logMonth = null; // 'YYYY-MM'
 
@@ -14,6 +18,16 @@ export function getMondayOfWeek(dateStr) {
   const diff = (day === 0) ? -6 : 1 - day;
   d.setDate(d.getDate() + diff);
   return fmtISO(d);
+}
+
+function expectedSwimSessions(data, weekDates) {
+  return weekDates.filter(d =>
+    SWIM_WEEKDAYS.includes(new Date(d+'T12:00:00').getDay()) && !data[d]?.feriado
+  ).length;
+}
+
+function cellClass(entry) {
+  return entry?.feriado ? 'week-cell holiday' : 'week-cell';
 }
 
 function weekdayHeaderHtml() {
@@ -44,14 +58,18 @@ export function renderActivities() {
     if (data[d]?.tenis) tenisWeek++;
   });
 
+  const swimExpected = expectedSwimSessions(data, weekDates);
   document.getElementById('swim-week-count').textContent  = swimWeek;
+  document.getElementById('swim-week-sub').textContent =
+    `de ${swimExpected} ${swimExpected === 1 ? 'sessão esperada' : 'sessões esperadas'} (seg/qua)`;
   document.getElementById('gym-week-count').textContent   = gymWeek;
   document.getElementById('tenis-week-count').textContent = tenisWeek;
 
   const gymSub = gymWeek >= 4 ? '✓ Meta atingida (4x)' : gymWeek >= 3 ? '✓ Meta atingida (3x)' : `meta: 3–4 vezes/semana`;
   document.getElementById('gym-week-sub').textContent = gymSub;
 
-  document.getElementById('swim-bar').style.width = Math.min(100, (swimWeek/2)*100) + '%';
+  const swimPct = swimExpected > 0 ? (swimWeek/swimExpected)*100 : (swimWeek > 0 ? 100 : 0);
+  document.getElementById('swim-bar').style.width = Math.min(100, swimPct) + '%';
   document.getElementById('gym-bar').style.width  = Math.min(100, (gymWeek/4)*100) + '%';
 
   // Last 4 weeks calendar
@@ -79,7 +97,7 @@ export function renderActivities() {
 
     wDates.forEach(d => {
       const cell = document.createElement('div');
-      cell.className = 'week-cell';
+      cell.className = cellClass(data[d]);
       cell.innerHTML = cellMarksHtml(data[d]);
       grid.appendChild(cell);
     });
@@ -132,7 +150,7 @@ function renderActLog() {
   const grid = document.getElementById('act-log-grid');
   grid.innerHTML = monthGridDates(logMonth).map(d => {
     if (!d) return `<div class="week-cell" style="visibility:hidden"></div>`;
-    return `<div class="week-cell">${cellMarksHtml(data[d])}</div>`;
+    return `<div class="${cellClass(data[d])}">${cellMarksHtml(data[d])}</div>`;
   }).join('');
 
   let swim = 0, gym = 0, tenis = 0;

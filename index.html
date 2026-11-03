@@ -58,6 +58,7 @@
       <div class="date-nav">
         <button onclick="changeDate(-1)" aria-label="Dia anterior"><i class="ti ti-chevron-left"></i></button>
         <span class="date-label" id="date-label"></span>
+        <button class="holiday-btn" id="btn-feriado" onclick="toggleHoliday()" title="Feriado" aria-label="Marcar feriado" aria-pressed="false"><i class="ti ti-beach"></i></button>
         <button onclick="changeDate(1)" id="btn-next" aria-label="Próximo dia"><i class="ti ti-chevron-right"></i></button>
       </div>
       <div class="weekday-label" id="weekday-label"></div>
@@ -175,7 +176,7 @@
             <span style="font-size:13px;font-weight:500;color:var(--text-primary)">Natação</span>
           </div>
           <div class="act-summary-num" id="swim-week-count">0</div>
-          <div class="act-summary-sub">de 2 sessões esperadas (seg/qua)</div>
+          <div class="act-summary-sub" id="swim-week-sub">de 2 sessões esperadas (seg/qua)</div>
           <div class="act-goal-bar-wrap"><div class="act-goal-bar" id="swim-bar" style="background:#2a78d6;width:0%"></div></div>
         </div>
         <div class="act-summary-card">

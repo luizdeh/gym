@@ -23,6 +23,9 @@ export function renderCards() {
   ['natacao','academia','tenis'].forEach(k => {
     document.getElementById('card-'+k).classList.toggle('done', !!entry[k]);
   });
+  const holidayBtn = document.getElementById('btn-feriado');
+  holidayBtn.classList.toggle('active', !!entry.feriado);
+  holidayBtn.setAttribute('aria-pressed', entry.feriado ? 'true' : 'false');
   document.getElementById('academia-badge').textContent = entry.academia
     ? (entry.academiaTreino || '')
     : (suggestedNextTreino(currentDate) || '');
@@ -64,6 +67,16 @@ export function toggleActivity(k) {
   saveData(data); renderCards();
   const labels = { natacao: 'Natação', academia: 'Academia', tenis: 'Tênis de mesa' };
   showToast(data[currentDate][k] ? '✓ '+labels[k]+' registrada!' : 'Desmarcado');
+}
+
+// Holidays only matter for the swim goal (pool closed): see expectedSwimSessions.
+export function toggleHoliday() {
+  const data = loadData();
+  if (!data[currentDate]) data[currentDate] = {};
+  if (data[currentDate].feriado) delete data[currentDate].feriado;
+  else data[currentDate].feriado = true;
+  saveData(data); renderCards();
+  showToast(data[currentDate].feriado ? '✓ Feriado marcado' : 'Desmarcado');
 }
 
 function activeWorkoutDays() {

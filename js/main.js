@@ -3,7 +3,7 @@ import { exportJSON, importJSON } from './core/data-io.js';
 import { mountPayments, toggleNewPayment, mountTagsPanel, toggleTagsPanel, mountFilterPanel, toggleFilterPanel } from './registros/payments.js';
 
 import {
-  renderCards, changeDate, toggleActivity, toggleGym, editGymPick, updVal,
+  renderCards, changeDate, toggleActivity, toggleHoliday, toggleGym, editGymPick, updVal,
   openEdit, closeEdit, saveEntry, initNotesAutosave, initGymPicker,
   toggleWorkoutLog, initWorkoutLog, exportLastWorkout
 } from './dashboard/today.js';
@@ -21,7 +21,7 @@ import { initActLog } from './activities/activities.js';
 // Bridge for the inline onclick="" / oninput="" attributes still used in index.html
 Object.assign(window, {
   showPage, goToPayment, toggleNewPayment, toggleTagsPanel, toggleFilterPanel, exportJSON, importJSON,
-  changeDate, toggleActivity, toggleGym, editGymPick, toggleWorkoutLog, exportLastWorkout, updVal, openEdit, closeEdit, saveEntry,
+  changeDate, toggleActivity, toggleHoliday, toggleGym, editGymPick, toggleWorkoutLog, exportLastWorkout, updVal, openEdit, closeEdit, saveEntry,
   setWellnessView,
   updateTradeCalc, saveTrade, deleteTrade, clearTradeForm, changeTradingDate,
   setTradingView,
