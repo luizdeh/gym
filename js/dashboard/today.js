@@ -1,5 +1,5 @@
 import { loadData, saveData, loadWorkoutDays, loadWorkoutPlans, loadExercises, loadEquipamentos } from '../core/storage.js';
-import { todayStr, fmtDate, weekdayOf, offsetDate } from '../core/dates.js';
+import { todayStr, fmtDate, fmtISO, weekdayOf, offsetDate } from '../core/dates.js';
 import { showToast } from '../core/toast.js';
 import { dueReminders } from '../registros/payments.js';
 
@@ -199,6 +199,9 @@ function getTreinoTemplate(nome) {
 // off the first working weight (kg exercises only — pin positions and BW
 // don't scale); otherwise last session's warm-ups are copied. 'so'
 // entries are warm-up only (copied, or 3 empty WM rows the first time).
+// History only counts from the active plan's creation day on: plans reuse
+// letters, and the old plan's Treino C isn't the new one's. A plan's id
+// is its Date.now() creation timestamp.
 
 const AUTO_WARMUP = [[0.4, 8], [0.6, 5], [0.8, 3]];
 
@@ -206,9 +209,9 @@ function roundToPlate(kg) {
   return Math.round(kg / 2.5) * 2.5;
 }
 
-function lastSetsInTreino(data, nome, exercicioId, beforeDate) {
+function lastSetsInTreino(data, nome, exercicioId, sinceDate, beforeDate) {
   const dates = Object.keys(data)
-    .filter(d => (!beforeDate || d < beforeDate) && data[d]?.academiaTreino === nome && data[d]?.treinoLog)
+    .filter(d => d >= sinceDate && (!beforeDate || d < beforeDate) && data[d]?.academiaTreino === nome && data[d]?.treinoLog)
     .sort().reverse();
   for (const d of dates) {
     const l = data[d].treinoLog.find(x => x.exercicioId === exercicioId);
@@ -220,12 +223,14 @@ function lastSetsInTreino(data, nome, exercicioId, beforeDate) {
 function prefillTreino(nome, beforeDate) {
   const data = loadData();
   const exercises = loadExercises();
+  const plan = loadWorkoutPlans().find(p => !p.arquivado);
+  const sinceDate = plan ? fmtISO(new Date(plan.id)) : '';
   const seen = new Set();
   return getTreinoTemplate(nome).map(t => {
     const ex = exercises.find(e => e.id === t.exercicioId);
     if (!ex || seen.has(ex.id)) return null;
     seen.add(ex.id);
-    const last = lastSetsInTreino(data, nome, ex.id, beforeDate);
+    const last = lastSetsInTreino(data, nome, ex.id, sinceDate, beforeDate);
     const lastWarm = last.filter(s => s.aquecimento).map(s => ({ ...s }));
     const lastWork = last.filter(s => !s.aquecimento);
 
