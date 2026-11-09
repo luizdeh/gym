@@ -420,23 +420,9 @@ export function initWorkoutLog() {
 
 // ═══ NEXT WORKOUT EXPORT ═══
 // Plain-text cheat sheet for the Treino you're about to do next,
-// meant for pasting into WhatsApp before heading to the gym. Main
-// section = exactly what the log panel will pre-fill (prefillTreino):
-// every template exercise, warm-ups on an "aq:" line, then working
-// sets. Below it, a one-time reminder of any exercise that was
-// in the most recently logged workout's template but didn't actually
-// get logged that day (e.g. skipped for time) — pulling that
-// exercise's last-known working sets so you know what to aim to beat.
-// This reminder only ever looks at the single most recent workout; it
-// doesn't chain further back once that workout has been superseded.
-
-function wlogWorkingSets(sets) {
-  return (sets || []).filter(s => !s.aquecimento);
-}
-
-function fmtWlogSet(s) {
-  return (s.corporal ? 'BW' : s.peso) + 'x' + s.reps;
-}
+// meant for pasting into WhatsApp before heading to the gym — exactly
+// what the log panel will pre-fill (prefillTreino): every template
+// exercise, warm-ups on an "aq:" line, then working sets.
 
 function fmtPrefillSet(s) {
   return (s.corporal ? 'BW' : (s.peso === '' || s.peso == null ? '?' : s.peso)) + 'x' + (s.reps || '?');
@@ -452,56 +438,14 @@ function prefillExportBlock(ex, sets) {
   return ex.nome + '\n' + lines.join('\n');
 }
 
-function exerciseExportBlock(ex, sets) {
-  const lines = wlogWorkingSets(sets).map(fmtWlogSet);
-  if (lines.length === 0) return '';
-  return ex.nome + '\n' + lines.join('\n');
-}
-
 export function exportLastWorkout() {
-  const data = loadData();
-  const exercises = loadExercises();
-  const loggedDates = Object.keys(data)
-    .filter(d => data[d]?.academia && data[d]?.academiaTreino && data[d]?.treinoLog?.length)
-    .sort();
-
   const nextTreino = suggestedNextTreino(todayStr());
   if (!nextTreino) { showToast('Nenhum treino cadastrado no plano atual.', true); return; }
 
-  const mainBlocks = prefillTreino(nextTreino).map(({ ex, sets }) => prefillExportBlock(ex, sets));
-  if (mainBlocks.length === 0) { showToast('Treino ' + nextTreino + ' não tem exercícios cadastrados.', true); return; }
+  const blocks = prefillTreino(nextTreino).map(({ ex, sets }) => prefillExportBlock(ex, sets));
+  if (blocks.length === 0) { showToast('Treino ' + nextTreino + ' não tem exercícios cadastrados.', true); return; }
 
-  let text = 'Treino ' + nextTreino + '\n\n' + mainBlocks.join('\n\n');
-
-  const lastDate = loggedDates[loggedDates.length - 1];
-  const lastEntry = lastDate ? data[lastDate] : null;
-  const template = lastEntry ? getTreinoTemplate(lastEntry.academiaTreino) : [];
-  const loggedIds = lastEntry ? lastEntry.treinoLog.map(l => l.exercicioId) : [];
-  const skipped = lastEntry && lastEntry.academiaTreino !== nextTreino
-    ? template.filter(t => !loggedIds.includes(t.exercicioId))
-    : [];
-
-  if (skipped.length > 0) {
-    const priorDates = loggedDates.filter(d => d < lastDate).sort().reverse();
-    const skippedBlocks = skipped
-      .map(t => {
-        const ex = exercises.find(e => e.id === t.exercicioId);
-        if (!ex) return '';
-        for (const d of priorDates) {
-          const priorEntry = data[d].treinoLog.find(l => l.exercicioId === t.exercicioId);
-          if (!priorEntry) continue;
-          const block = exerciseExportBlock(ex, priorEntry.sets);
-          if (block) return block;
-        }
-        return '';
-      })
-      .filter(Boolean);
-
-    if (skippedBlocks.length > 0) {
-      text += '\n\n---\nFicou para trás (Treino ' + lastEntry.academiaTreino + ')\n\n' + skippedBlocks.join('\n\n');
-    }
-  }
-
+  const text = 'Treino ' + nextTreino + '\n\n' + blocks.join('\n\n');
   navigator.clipboard.writeText(text)
     .then(() => showToast('Copiado!'))
     .catch(() => showToast('Erro ao copiar.', true));
