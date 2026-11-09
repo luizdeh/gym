@@ -356,7 +356,10 @@ select.trade-input { cursor: pointer; }
 .wd-move-btn:disabled { opacity: 0.3; cursor: default; }
 .wd-group { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
 .wd-group-superset { padding: 8px; border: 0.5px dashed var(--border-strong); border-radius: 8px; background: var(--surface-1); }
-.wd-row { display: grid; grid-template-columns: 1fr 80px 80px auto; gap: 8px; align-items: center; }
+.wd-row { display: flex; flex-direction: column; gap: 6px; }
+.wd-row-main { display: grid; grid-template-columns: 1fr 80px 80px auto; gap: 8px; align-items: center; }
+.wd-row-extra { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.wd-row-extra .wd-row-peso { width: 110px; }
 .wd-superset-btn { background: transparent; border: none; color: var(--text-muted); font-size: 11px; cursor: pointer; padding: 2px 0; text-align: left; font-family: var(--font-sans); align-self: flex-start; transition: color 0.12s; }
 .wd-superset-btn:hover { color: var(--text-primary); }
 

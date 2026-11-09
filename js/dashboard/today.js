@@ -189,6 +189,68 @@ function getTreinoTemplate(nome) {
   return groups.flat();
 }
 
+// ═══ PRE-FILL ═══
+// What the log panel and the clipboard cheat sheet both start from, per
+// template entry of a Treino, using only that same Treino's history (no
+// cross-Treino fallback — Treino A's heavy squat shouldn't seed C's light
+// one). Working sets: count from the template, weight/reps from the last
+// session of this Treino that logged the exercise, else pesoInicial +
+// template reps. Warm-ups: aquecimento 'auto' generates a 40/60/80% ramp
+// off the first working weight (kg exercises only — pin positions and BW
+// don't scale); otherwise last session's warm-ups are copied. 'so'
+// entries are warm-up only (copied, or 3 empty WM rows the first time).
+
+const AUTO_WARMUP = [[0.4, 8], [0.6, 5], [0.8, 3]];
+
+function roundToPlate(kg) {
+  return Math.round(kg / 2.5) * 2.5;
+}
+
+function lastSetsInTreino(data, nome, exercicioId, beforeDate) {
+  const dates = Object.keys(data)
+    .filter(d => (!beforeDate || d < beforeDate) && data[d]?.academiaTreino === nome && data[d]?.treinoLog)
+    .sort().reverse();
+  for (const d of dates) {
+    const l = data[d].treinoLog.find(x => x.exercicioId === exercicioId);
+    if (l && l.sets && l.sets.length) return l.sets;
+  }
+  return [];
+}
+
+function prefillTreino(nome, beforeDate) {
+  const data = loadData();
+  const exercises = loadExercises();
+  const seen = new Set();
+  return getTreinoTemplate(nome).map(t => {
+    const ex = exercises.find(e => e.id === t.exercicioId);
+    if (!ex || seen.has(ex.id)) return null;
+    seen.add(ex.id);
+    const last = lastSetsInTreino(data, nome, ex.id, beforeDate);
+    const lastWarm = last.filter(s => s.aquecimento).map(s => ({ ...s }));
+    const lastWork = last.filter(s => !s.aquecimento);
+
+    if (t.aquecimento === 'so') {
+      // Every set of a warm-up-only entry is a warm-up, even if WM was left off when logging.
+      const sets = last.length ? last.map(s => ({ ...s, aquecimento: true }))
+        : Array.from({ length: 3 }, () => ({ peso: '', reps: '', aquecimento: true }));
+      return { ex, sets };
+    }
+
+    const working = Array.from({ length: t.series }, (_, i) => {
+      const s = lastWork[i] || lastWork[lastWork.length - 1];
+      if (s) return { peso: s.peso, reps: s.reps, corporal: !!s.corporal, aquecimento: false };
+      return { peso: t.pesoInicial ?? '', reps: t.repeticoes, aquecimento: false };
+    });
+
+    let warmups = lastWarm;
+    const top = working[0];
+    if (t.aquecimento === 'auto' && unidadeFor(ex) === 'kg' && top && !top.corporal && typeof top.peso === 'number') {
+      warmups = AUTO_WARMUP.map(([pct, reps]) => ({ peso: roundToPlate(top.peso * pct), reps, aquecimento: true }));
+    }
+    return { ex, sets: [...warmups, ...working] };
+  }).filter(Boolean);
+}
+
 function wlogSetRowHtml(s, unidade) {
   const corporal = !!s.corporal;
   const warmup = !!s.aquecimento;
@@ -245,31 +307,22 @@ function refreshWlogExerciseOptions() {
   if (existing) existing.outerHTML = html || '<div id="wlog-add-exercise" style="display:none"></div>';
 }
 
+// Once the day has a saved log, only what was saved is shown — re-filling
+// template exercises you deliberately removed would let a second Salvar
+// record sets you never did.
 function buildWorkoutLogPanel() {
-  const data = loadData();
-  const entry = data[currentDate] || {};
-  const template = getTreinoTemplate(entry.academiaTreino);
+  const entry = loadData()[currentDate] || {};
   const exercises = loadExercises();
-  const savedLog = entry.treinoLog || [];
-
-  const ids = [];
-  template.forEach(t => { if (!ids.includes(t.exercicioId)) ids.push(t.exercicioId); });
-  savedLog.forEach(l => { if (!ids.includes(l.exercicioId)) ids.push(l.exercicioId); });
+  const items = entry.treinoLog
+    ? entry.treinoLog.map(l => ({ ex: exercises.find(e => e.id === l.exercicioId), sets: l.sets })).filter(i => i.ex)
+    : prefillTreino(entry.academiaTreino, currentDate);
+  const ids = items.map(i => i.ex.id);
 
   const panelEl = document.getElementById('workout-log-panel');
 
-  const blocksHtml = ids.map(exId => {
-    const ex = exercises.find(e => e.id === exId);
-    if (!ex) return '';
-    const tmpl = template.find(t => t.exercicioId === exId);
-    const saved = savedLog.find(l => l.exercicioId === exId);
-    let sets = saved ? saved.sets : [];
-    if (sets.length === 0 && tmpl) {
-      sets = Array.from({ length: tmpl.series }, () => ({ peso: '', reps: tmpl.repeticoes, aquecimento: false }));
-    }
-    if (sets.length === 0) sets = [{ peso: '', reps: '', aquecimento: false }];
-    return wlogExerciseBlockHtml(ex, sets);
-  }).join('');
+  const blocksHtml = items.map(({ ex, sets }) =>
+    wlogExerciseBlockHtml(ex, sets.length ? sets : [{ peso: '', reps: '', aquecimento: false }])
+  ).join('');
 
   panelEl.innerHTML = (blocksHtml || `<div class="ledger-empty">Este treino não tem exercícios cadastrados.</div>`)
     + wlogAddExerciseHtml(ids) + `
@@ -368,8 +421,9 @@ export function initWorkoutLog() {
 // ═══ NEXT WORKOUT EXPORT ═══
 // Plain-text cheat sheet for the Treino you're about to do next,
 // meant for pasting into WhatsApp before heading to the gym. Main
-// section = working sets from the last time THAT SAME Treino letter
-// was logged. Below it, a one-time reminder of any exercise that was
+// section = exactly what the log panel will pre-fill (prefillTreino):
+// every template exercise, warm-ups on an "aq:" line, then working
+// sets. Below it, a one-time reminder of any exercise that was
 // in the most recently logged workout's template but didn't actually
 // get logged that day (e.g. skipped for time) — pulling that
 // exercise's last-known working sets so you know what to aim to beat.
@@ -382,6 +436,20 @@ function wlogWorkingSets(sets) {
 
 function fmtWlogSet(s) {
   return (s.corporal ? 'BW' : s.peso) + 'x' + s.reps;
+}
+
+function fmtPrefillSet(s) {
+  return (s.corporal ? 'BW' : (s.peso === '' || s.peso == null ? '?' : s.peso)) + 'x' + (s.reps || '?');
+}
+
+function prefillExportBlock(ex, sets) {
+  const warm = sets.filter(s => s.aquecimento && (s.corporal || (s.peso !== '' && s.peso != null)));
+  const work = sets.filter(s => !s.aquecimento);
+  const lines = [];
+  if (warm.length) lines.push('aq: ' + warm.map(fmtPrefillSet).join(' · '));
+  work.forEach(s => lines.push(fmtPrefillSet(s)));
+  if (lines.length === 0) lines.push('aq: (sem histórico)');
+  return ex.nome + '\n' + lines.join('\n');
 }
 
 function exerciseExportBlock(ex, sets) {
@@ -400,24 +468,18 @@ export function exportLastWorkout() {
   const nextTreino = suggestedNextTreino(todayStr());
   if (!nextTreino) { showToast('Nenhum treino cadastrado no plano atual.', true); return; }
 
-  const mainDate = loggedDates.filter(d => data[d].academiaTreino === nextTreino).pop();
-  if (!mainDate) { showToast('Nenhum treino ' + nextTreino + ' registrado ainda.', true); return; }
+  const mainBlocks = prefillTreino(nextTreino).map(({ ex, sets }) => prefillExportBlock(ex, sets));
+  if (mainBlocks.length === 0) { showToast('Treino ' + nextTreino + ' não tem exercícios cadastrados.', true); return; }
 
-  const mainLog = data[mainDate].treinoLog;
-  const mainBlocks = mainLog
-    .map(l => {
-      const ex = exercises.find(e => e.id === l.exercicioId);
-      return ex ? exerciseExportBlock(ex, l.sets) : '';
-    })
-    .filter(Boolean);
-
-  let text = 'Último treino\n\n' + mainBlocks.join('\n\n');
+  let text = 'Treino ' + nextTreino + '\n\n' + mainBlocks.join('\n\n');
 
   const lastDate = loggedDates[loggedDates.length - 1];
-  const lastEntry = data[lastDate];
-  const template = getTreinoTemplate(lastEntry.academiaTreino);
-  const loggedIds = lastEntry.treinoLog.map(l => l.exercicioId);
-  const skipped = template.filter(t => !loggedIds.includes(t.exercicioId));
+  const lastEntry = lastDate ? data[lastDate] : null;
+  const template = lastEntry ? getTreinoTemplate(lastEntry.academiaTreino) : [];
+  const loggedIds = lastEntry ? lastEntry.treinoLog.map(l => l.exercicioId) : [];
+  const skipped = lastEntry && lastEntry.academiaTreino !== nextTreino
+    ? template.filter(t => !loggedIds.includes(t.exercicioId))
+    : [];
 
   if (skipped.length > 0) {
     const priorDates = loggedDates.filter(d => d < lastDate).sort().reverse();

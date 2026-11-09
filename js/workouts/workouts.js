@@ -326,8 +326,13 @@ export function renderArchivedPlans() {
 
 // ═══ DIAS DE TREINO ═══
 // `exercicios` is stored as an array of groups, where each group is an
-// array of 1+ {exercicioId, series, repeticoes}. A group with 2+ entries
-// is a superset (performed back-to-back with no rest between them).
+// array of 1+ {exercicioId, series, repeticoes, pesoInicial?, aquecimento?}.
+// A group with 2+ entries is a superset (performed back-to-back with no
+// rest between them). pesoInicial pre-fills the working sets until this
+// Treino has its own history for the exercise. aquecimento is 'auto'
+// (generate 3 ramp sets from the working weight) or 'so' (warm-up-only
+// entry, series 0 — e.g. pulldowns before pull-ups); absent means copy
+// last session's warm-ups. See prefillTreino() in today.js.
 // Days saved before supersets existed have a flat array of entries —
 // toGroups() treats each of those as its own single-exercise group.
 
@@ -337,14 +342,24 @@ function toGroups(exercicios) {
 }
 
 function dayRowFieldsHtml(row, allExercises) {
+  const so = row.aquecimento === 'so';
   return `
     <div class="wd-row">
-      <select class="trade-input wd-row-exercicio">
-        ${allExercises.map(e => `<option value="${e.id}" ${row.exercicioId === e.id ? 'selected' : ''}>${e.nome}</option>`).join('')}
-      </select>
-      <input type="number" class="trade-input wd-row-series" placeholder="Séries" min="1" step="1" value="${row.series != null ? row.series : ''}">
-      <input type="number" class="trade-input wd-row-reps" placeholder="Reps" min="1" step="1" value="${row.repeticoes != null ? row.repeticoes : ''}">
-      <button type="button" class="trade-row-del" data-action="wd-remove-row" title="Remover"><i class="ti ti-trash"></i></button>
+      <div class="wd-row-main">
+        <select class="trade-input wd-row-exercicio">
+          ${allExercises.map(e => `<option value="${e.id}" ${row.exercicioId === e.id ? 'selected' : ''}>${e.nome}</option>`).join('')}
+        </select>
+        <input type="number" class="trade-input wd-row-series" placeholder="Séries" min="1" step="1" value="${so ? '' : (row.series != null ? row.series : '')}" ${so ? 'disabled' : ''}>
+        <input type="number" class="trade-input wd-row-reps" placeholder="Reps" min="1" step="1" value="${so ? '' : (row.repeticoes != null ? row.repeticoes : '')}" ${so ? 'disabled' : ''}>
+        <button type="button" class="trade-row-del" data-action="wd-remove-row" title="Remover"><i class="ti ti-trash"></i></button>
+      </div>
+      <div class="wd-row-extra">
+        <input type="number" class="trade-input wd-row-peso" placeholder="Peso inicial" min="0" step="0.5" value="${so || row.pesoInicial == null ? '' : row.pesoInicial}" ${so ? 'disabled' : ''}>
+        <div class="wlog-flags">
+          <button type="button" class="wlog-flag-btn wd-aq-btn${row.aquecimento === 'auto' ? ' active' : ''}" data-action="wd-set-aq" data-aq="auto" title="Gerar 3 séries de aquecimento (40/60/80% do peso de trabalho)">AQ AUTO</button>
+          <button type="button" class="wlog-flag-btn wd-aq-btn${so ? ' active' : ''}" data-action="wd-set-aq" data-aq="so" title="Só aquecimento, sem séries de trabalho (ex: puxada antes da barra)">SÓ AQ</button>
+        </div>
+      </div>
     </div>`;
 }
 
@@ -374,6 +389,8 @@ function readDayFormGroups() {
       exercicioId: Number(rowEl.querySelector('.wd-row-exercicio').value),
       series: rowEl.querySelector('.wd-row-series').value,
       repeticoes: rowEl.querySelector('.wd-row-reps').value,
+      pesoInicial: rowEl.querySelector('.wd-row-peso').value,
+      aquecimento: rowEl.querySelector('.wd-aq-btn.active')?.dataset.aq || null,
     }))
   );
 }
@@ -390,7 +407,10 @@ function dayExerciseListHtml(d) {
       const ex = allExercises.find(e => e.id === x.exercicioId);
       if (!ex) return;
       const prefix = i > 0 ? '<span class="wd-superset-plus">+</span> ' : '';
-      rows.push(`<div class="wd-exercise-row"><span class="wd-exercise-name">${prefix}${ex.nome}</span><span class="wd-exercise-sets">${x.series}x${x.repeticoes}</span></div>`);
+      const sets = x.aquecimento === 'so'
+        ? 'só aquecimento'
+        : `${x.series}x${x.repeticoes}${x.pesoInicial != null ? ` · ${x.pesoInicial}` : ''}${x.aquecimento === 'auto' ? ' · aq auto' : ''}`;
+      rows.push(`<div class="wd-exercise-row"><span class="wd-exercise-name">${prefix}${ex.nome}</span><span class="wd-exercise-sets">${sets}</span></div>`);
     });
   });
   return rows.length ? `<div class="wd-exercise-list">${rows.join('')}</div>` : '<div class="ledger-empty">Sem exercícios.</div>';
@@ -456,9 +476,16 @@ function saveDay(id) {
   const nome = document.getElementById('wd-f-nome').value.trim();
   if (!nome) { showToast('Dê um nome ao treino.', true); return; }
   const exercicios = readDayFormGroups()
-    .map(g => g.filter(r => r.exercicioId && r.series && r.repeticoes))
+    .map(g => g.filter(r => r.exercicioId && (r.aquecimento === 'so' || (r.series && r.repeticoes))))
     .filter(g => g.length > 0)
-    .map(g => g.map(r => ({ exercicioId: r.exercicioId, series: parseInt(r.series), repeticoes: parseInt(r.repeticoes) })));
+    .map(g => g.map(r => {
+      if (r.aquecimento === 'so') return { exercicioId: r.exercicioId, series: 0, repeticoes: 0, aquecimento: 'so' };
+      const row = { exercicioId: r.exercicioId, series: parseInt(r.series), repeticoes: parseInt(r.repeticoes) };
+      const peso = parseFloat(r.pesoInicial);
+      if (!isNaN(peso)) row.pesoInicial = peso;
+      if (r.aquecimento === 'auto') row.aquecimento = 'auto';
+      return row;
+    }));
   if (exercicios.length === 0) { showToast('Adicione ao menos um exercício com séries e repetições.', true); return; }
   const days = loadWorkoutDays();
   if (id) {
@@ -569,6 +596,18 @@ export function initWorkouts() {
       const groupIdx = Number(btn.dataset.groupIdx);
       groups[groupIdx].push({ exercicioId: allExercises[0].id, series: '', repeticoes: '' });
       rerenderDayFormRows(groups, allExercises);
+    }
+    else if (action === 'wd-set-aq') {
+      // AQ AUTO / SÓ AQ are mutually exclusive; tapping the active one clears it.
+      const rowEl = btn.closest('.wd-row');
+      const wasActive = btn.classList.contains('active');
+      rowEl.querySelectorAll('.wd-aq-btn').forEach(b => b.classList.remove('active'));
+      if (!wasActive) btn.classList.add('active');
+      const so = !wasActive && btn.dataset.aq === 'so';
+      rowEl.querySelectorAll('.wd-row-series, .wd-row-reps, .wd-row-peso').forEach(inp => {
+        inp.disabled = so;
+        if (so) inp.value = '';
+      });
     }
     else if (action === 'wd-remove-row') {
       const allExercises = loadExercises();
