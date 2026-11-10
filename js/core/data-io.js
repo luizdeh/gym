@@ -17,6 +17,14 @@ function mergeById(existing, incoming) {
   return [...map.values()];
 }
 
+// Merges field by field within each day, so a partial day (the phone
+// app exports only the gym fields) never wipes the rest of that day.
+function mergeByDate(existing, incoming) {
+  const out = { ...existing };
+  Object.entries(incoming).forEach(([d, entry]) => { out[d] = { ...(existing[d] || {}), ...entry }; });
+  return out;
+}
+
 export function exportJSON() {
   const bundle = {
     wellness: loadData(), trading: loadTrades(),
@@ -39,7 +47,7 @@ export function importJSON(e) {
       const raw = JSON.parse(ev.target.result);
       const isBundle = raw.wellness || raw.trading || raw.meds || raw.car || raw.therapy || raw.payments || raw.paymentTags || raw.exercises || raw.workoutDays || raw.workoutPlans || raw.equipamentos;
       if (isBundle) {
-        if (raw.wellness)    saveData(Object.assign({}, loadData(), raw.wellness));
+        if (raw.wellness)    saveData(mergeByDate(loadData(), raw.wellness));
         if (raw.trading)     saveTrades(Object.assign({}, loadTrades(), raw.trading));
         if (raw.meds)        saveMeds(mergeById(loadMeds(), raw.meds));
         if (raw.car)         saveCar(mergeById(loadCar(), raw.car));

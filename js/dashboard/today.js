@@ -1,5 +1,6 @@
-import { loadData, saveData, loadWorkoutDays, loadWorkoutPlans, loadExercises, loadEquipamentos } from '../core/storage.js';
-import { todayStr, fmtDate, fmtISO, weekdayOf, offsetDate } from '../core/dates.js';
+import { loadData, saveData, loadExercises } from '../core/storage.js';
+import { todayStr, fmtDate, weekdayOf, offsetDate } from '../core/dates.js';
+import { activeWorkoutDays, suggestedNextTreino, prefillTreino, unidadeFor, treinoCheatSheet } from '../workouts/logic.js';
 import { showToast } from '../core/toast.js';
 import { dueReminders } from '../registros/payments.js';
 
@@ -79,42 +80,6 @@ export function toggleHoliday() {
   showToast(data[currentDate].feriado ? '✓ Feriado marcado' : 'Desmarcado');
 }
 
-function activeWorkoutDays() {
-  const plan = loadWorkoutPlans().find(p => !p.arquivado);
-  if (!plan) return [];
-  return loadWorkoutDays().filter(d => d.planoId === plan.id);
-}
-
-// Rotation logic: replay gym history in chronological order, removing
-// each logged treino from an "owed" set (starts as the full roster).
-// The instant owed empties (a full cycle just completed), it resets to
-// the full roster for the next cycle. Whatever's left in owed at the
-// end, in plan order, is "next" to do. Processing forward (not backward)
-// is what makes this correct: scanning backward and stopping once N
-// *distinct* names are seen doesn't track real cycle boundaries, so
-// A,B,C,A (a clean second lap starting over) wrongly looked like "A,C,B
-// just completed a cycle" and re-suggested A instead of B.
-// Still matches the skip case: A, then C (skip B) leaves B owed; doing
-// A, C, B completes the cycle and wraps back to A.
-function suggestedNextTreino(excludeDate) {
-  const order = activeWorkoutDays().map(d => d.nome);
-  if (order.length === 0) return null;
-  const data = loadData();
-  const history = Object.keys(data)
-    .filter(d => d !== excludeDate && data[d]?.academia && data[d]?.academiaTreino)
-    .sort(); // chronological, oldest first
-
-  let owed = new Set(order);
-  for (const d of history) {
-    const nome = data[d].academiaTreino;
-    if (!owed.has(nome)) continue; // stale name (plan changed) or already done this cycle
-    owed.delete(nome);
-    if (owed.size === 0) owed = new Set(order);
-  }
-  const next = order.find(nome => owed.has(nome));
-  return next !== undefined ? next : order[0];
-}
-
 // Marking gym done uses the suggested next treino automatically (one
 // click, no picker) — unmarking is a simple toggle. The edit pencil on
 // the card opens the picker to override the suggestion (e.g. skipped a
@@ -180,82 +145,6 @@ export function initGymPicker() {
 // picked for the day (entry.academia + entry.academiaTreino); applies
 // going forward only, nothing retroactive to days logged before this.
 
-function getTreinoTemplate(nome) {
-  const plan = loadWorkoutPlans().find(p => !p.arquivado);
-  if (!plan || !nome) return [];
-  const day = loadWorkoutDays().find(d => d.planoId === plan.id && d.nome === nome);
-  if (!day || !day.exercicios || day.exercicios.length === 0) return [];
-  const groups = Array.isArray(day.exercicios[0]) ? day.exercicios : day.exercicios.map(x => [x]);
-  return groups.flat();
-}
-
-// ═══ PRE-FILL ═══
-// What the log panel and the clipboard cheat sheet both start from, per
-// template entry of a Treino, using only that same Treino's history (no
-// cross-Treino fallback — Treino A's heavy squat shouldn't seed C's light
-// one). Working sets: count from the template, weight/reps from the last
-// session of this Treino that logged the exercise, else pesoInicial +
-// template reps. Warm-ups: aquecimento 'auto' generates a 40/60/80% ramp
-// off the first working weight (kg exercises only — pin positions and BW
-// don't scale); otherwise last session's warm-ups are copied. 'so'
-// entries are warm-up only (copied, or 3 empty WM rows the first time).
-// History only counts from the active plan's creation day on: plans reuse
-// letters, and the old plan's Treino C isn't the new one's. A plan's id
-// is its Date.now() creation timestamp.
-
-const AUTO_WARMUP = [[0.4, 8], [0.6, 5], [0.8, 3]];
-
-function roundToPlate(kg) {
-  return Math.round(kg / 2.5) * 2.5;
-}
-
-function lastSetsInTreino(data, nome, exercicioId, sinceDate, beforeDate) {
-  const dates = Object.keys(data)
-    .filter(d => d >= sinceDate && (!beforeDate || d < beforeDate) && data[d]?.academiaTreino === nome && data[d]?.treinoLog)
-    .sort().reverse();
-  for (const d of dates) {
-    const l = data[d].treinoLog.find(x => x.exercicioId === exercicioId);
-    if (l && l.sets && l.sets.length) return l.sets;
-  }
-  return [];
-}
-
-function prefillTreino(nome, beforeDate) {
-  const data = loadData();
-  const exercises = loadExercises();
-  const plan = loadWorkoutPlans().find(p => !p.arquivado);
-  const sinceDate = plan ? fmtISO(new Date(plan.id)) : '';
-  const seen = new Set();
-  return getTreinoTemplate(nome).map(t => {
-    const ex = exercises.find(e => e.id === t.exercicioId);
-    if (!ex || seen.has(ex.id)) return null;
-    seen.add(ex.id);
-    const last = lastSetsInTreino(data, nome, ex.id, sinceDate, beforeDate);
-    const lastWarm = last.filter(s => s.aquecimento).map(s => ({ ...s }));
-    const lastWork = last.filter(s => !s.aquecimento);
-
-    if (t.aquecimento === 'so') {
-      // Every set of a warm-up-only entry is a warm-up, even if WM was left off when logging.
-      const sets = last.length ? last.map(s => ({ ...s, aquecimento: true }))
-        : Array.from({ length: 3 }, () => ({ peso: '', reps: '', aquecimento: true }));
-      return { ex, sets };
-    }
-
-    const working = Array.from({ length: t.series }, (_, i) => {
-      const s = lastWork[i] || lastWork[lastWork.length - 1];
-      if (s) return { peso: s.peso, reps: s.reps, corporal: !!s.corporal, aquecimento: false };
-      return { peso: t.pesoInicial ?? '', reps: t.repeticoes, aquecimento: false };
-    });
-
-    let warmups = lastWarm;
-    const top = working[0];
-    if (t.aquecimento === 'auto' && unidadeFor(ex) === 'kg' && top && !top.corporal && typeof top.peso === 'number') {
-      warmups = AUTO_WARMUP.map(([pct, reps]) => ({ peso: roundToPlate(top.peso * pct), reps, aquecimento: true }));
-    }
-    return { ex, sets: [...warmups, ...working] };
-  }).filter(Boolean);
-}
-
 function wlogSetRowHtml(s, unidade) {
   const corporal = !!s.corporal;
   const warmup = !!s.aquecimento;
@@ -270,12 +159,6 @@ function wlogSetRowHtml(s, unidade) {
       </div>
       <button type="button" class="trade-row-del" data-action="wlog-remove-set" title="Remover"><i class="ti ti-trash"></i></button>
     </div>`;
-}
-
-function unidadeFor(ex) {
-  if (!ex || !ex.equipamentoId) return 'kg';
-  const eq = loadEquipamentos().find(q => q.id === ex.equipamentoId);
-  return eq && eq.unidade === 'pos' ? 'pos' : 'kg';
 }
 
 function wlogExerciseBlockHtml(ex, sets) {
@@ -429,28 +312,13 @@ export function initWorkoutLog() {
 // what the log panel will pre-fill (prefillTreino): every template
 // exercise, warm-ups on an "aq:" line, then working sets.
 
-function fmtPrefillSet(s) {
-  return (s.corporal ? 'BW' : (s.peso === '' || s.peso == null ? '?' : s.peso)) + 'x' + (s.reps || '?');
-}
-
-function prefillExportBlock(ex, sets) {
-  const warm = sets.filter(s => s.aquecimento && (s.corporal || (s.peso !== '' && s.peso != null)));
-  const work = sets.filter(s => !s.aquecimento);
-  const lines = [];
-  if (warm.length) lines.push('aq: ' + warm.map(fmtPrefillSet).join(' · '));
-  work.forEach(s => lines.push(fmtPrefillSet(s)));
-  if (lines.length === 0) lines.push('aq: (sem histórico)');
-  return ex.nome + '\n' + lines.join('\n');
-}
-
 export function exportLastWorkout() {
   const nextTreino = suggestedNextTreino(todayStr());
   if (!nextTreino) { showToast('Nenhum treino cadastrado no plano atual.', true); return; }
 
-  const blocks = prefillTreino(nextTreino).map(({ ex, sets }) => prefillExportBlock(ex, sets));
-  if (blocks.length === 0) { showToast('Treino ' + nextTreino + ' não tem exercícios cadastrados.', true); return; }
+  const text = treinoCheatSheet(nextTreino);
+  if (!text) { showToast('Treino ' + nextTreino + ' não tem exercícios cadastrados.', true); return; }
 
-  const text = 'Treino ' + nextTreino + '\n\n' + blocks.join('\n\n');
   navigator.clipboard.writeText(text)
     .then(() => showToast('Copiado!'))
     .catch(() => showToast('Erro ao copiar.', true));
