@@ -2,7 +2,7 @@ import {
   loadData, saveData, loadTrades, saveTrades,
   loadMeds, saveMeds, loadCar, saveCar, loadTherapy, saveTherapy, loadPayments, savePayments,
   loadPaymentTags, savePaymentTags, loadExercises, saveExercises, loadWorkoutDays, saveWorkoutDays,
-  loadWorkoutPlans, saveWorkoutPlans,
+  loadWorkoutPlans, saveWorkoutPlans, loadEquipamentos, saveEquipamentos,
 } from './storage.js';
 import { todayStr } from './dates.js';
 import { showToast } from './toast.js';
@@ -22,7 +22,7 @@ export function exportJSON() {
     wellness: loadData(), trading: loadTrades(),
     meds: loadMeds(), car: loadCar(), therapy: loadTherapy(), payments: loadPayments(),
     paymentTags: loadPaymentTags(), exercises: loadExercises(), workoutDays: loadWorkoutDays(),
-    workoutPlans: loadWorkoutPlans(),
+    workoutPlans: loadWorkoutPlans(), equipamentos: loadEquipamentos(),
   };
   const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
   const url  = URL.createObjectURL(blob);
@@ -37,7 +37,7 @@ export function importJSON(e) {
   reader.onload = ev => {
     try {
       const raw = JSON.parse(ev.target.result);
-      const isBundle = raw.wellness || raw.trading || raw.meds || raw.car || raw.therapy || raw.payments || raw.paymentTags || raw.exercises || raw.workoutDays || raw.workoutPlans;
+      const isBundle = raw.wellness || raw.trading || raw.meds || raw.car || raw.therapy || raw.payments || raw.paymentTags || raw.exercises || raw.workoutDays || raw.workoutPlans || raw.equipamentos;
       if (isBundle) {
         if (raw.wellness)    saveData(Object.assign({}, loadData(), raw.wellness));
         if (raw.trading)     saveTrades(Object.assign({}, loadTrades(), raw.trading));
@@ -49,6 +49,7 @@ export function importJSON(e) {
         if (raw.exercises)   saveExercises(mergeById(loadExercises(), raw.exercises));
         if (raw.workoutDays) saveWorkoutDays(mergeById(loadWorkoutDays(), raw.workoutDays));
         if (raw.workoutPlans) saveWorkoutPlans(mergeById(loadWorkoutPlans(), raw.workoutPlans));
+        if (raw.equipamentos) saveEquipamentos(mergeById(loadEquipamentos(), raw.equipamentos));
       } else {
         // Legacy: assume it's wellness data
         saveData(Object.assign({}, loadData(), raw));
