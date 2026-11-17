@@ -354,7 +354,7 @@ function dayRowFieldsHtml(row, allExercises) {
         <button type="button" class="trade-row-del" data-action="wd-remove-row" title="Remover"><i class="ti ti-trash"></i></button>
       </div>
       <div class="wd-row-extra">
-        <input type="number" class="trade-input wd-row-peso" placeholder="Peso inicial" min="0" step="0.5" value="${so || row.pesoInicial == null ? '' : row.pesoInicial}" ${so ? 'disabled' : ''}>
+        <input type="number" class="trade-input wd-row-peso" placeholder="Peso inicial" min="0" step="1" value="${so || row.pesoInicial == null ? '' : row.pesoInicial}" ${so ? 'disabled' : ''}>
         <div class="wlog-flags">
           <button type="button" class="wlog-flag-btn wd-aq-btn${row.aquecimento === 'auto' ? ' active' : ''}" data-action="wd-set-aq" data-aq="auto" title="Gerar 3 séries de aquecimento (40/60/80% do peso de trabalho)">AQ AUTO</button>
           <button type="button" class="wlog-flag-btn wd-aq-btn${so ? ' active' : ''}" data-action="wd-set-aq" data-aq="so" title="Só aquecimento, sem séries de trabalho (ex: puxada antes da barra)">SÓ AQ</button>

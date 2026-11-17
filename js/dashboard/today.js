@@ -151,7 +151,7 @@ function wlogSetRowHtml(s, unidade) {
   const isPos = unidade === 'pos';
   return `
     <div class="wlog-row">
-      <input type="number" class="trade-input wlog-peso" placeholder="${isPos ? 'pos' : 'kg'}" step="${isPos ? '1' : '0.5'}" min="${isPos ? '1' : '0'}" value="${corporal ? '' : (s.peso ?? '')}" ${corporal ? 'disabled' : ''}>
+      <input type="number" class="trade-input wlog-peso" placeholder="${isPos ? 'pos' : 'kg'}" step="1" min="${isPos ? '1' : '0'}" value="${corporal ? '' : (s.peso ?? '')}" ${corporal ? 'disabled' : ''}>
       <input type="number" class="trade-input wlog-reps" placeholder="reps" min="0" step="1" value="${s.reps ?? ''}">
       <div class="wlog-flags">
         <button type="button" class="wlog-flag-btn wlog-btn-wm${warmup ? ' active' : ''}" data-action="wlog-toggle-wm" title="Aquecimento">WM</button>

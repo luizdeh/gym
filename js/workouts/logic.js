@@ -72,8 +72,10 @@ export function getTreinoTemplate(nome) {
 
 export const AUTO_WARMUP = [[0.4, 8], [0.6, 5], [0.8, 3]];
 
+// Warm-ups land on even kg: a 1 kg plate per side on a barbell, or a
+// dumbbell pair that steps in whole kg, rounded to the even number.
 export function roundToPlate(kg) {
-  return Math.round(kg / 2.5) * 2.5;
+  return Math.round(kg / 2) * 2;
 }
 
 export function lastSetsInTreino(data, nome, exercicioId, sinceDate, beforeDate) {
