@@ -7,7 +7,7 @@ import {
   openEdit, closeEdit, saveEntry, initNotesAutosave, initGymPicker,
   toggleWorkoutLog, initWorkoutLog, exportLastWorkout
 } from './dashboard/today.js';
-import { setWellnessView } from './dashboard/charts.js';
+import { setWellnessView, setWellnessMonth, toggleWellnessMetric } from './dashboard/charts.js';
 
 import {
   updateTradeCalc, saveTrade, deleteTrade, clearTradeForm, changeTradingDate
@@ -22,7 +22,7 @@ import { initActLog } from './activities/activities.js';
 Object.assign(window, {
   showPage, goToPayment, toggleNewPayment, toggleTagsPanel, toggleFilterPanel, exportJSON, importJSON,
   changeDate, toggleActivity, toggleHoliday, toggleGym, editGymPick, toggleWorkoutLog, exportLastWorkout, updVal, openEdit, closeEdit, saveEntry,
-  setWellnessView,
+  setWellnessView, setWellnessMonth, toggleWellnessMetric,
   updateTradeCalc, saveTrade, deleteTrade, clearTradeForm, changeTradingDate,
   setTradingView,
   setRegistrosTab,

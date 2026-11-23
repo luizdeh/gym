@@ -156,6 +156,14 @@ body { font-family: var(--font-sans); background: var(--surface-0); color: var(-
 .tab.active { background: var(--surface-2); color: var(--text-primary); font-weight: 500; }
 
 /* ATIVIDADES PAGE */
+.wellness-month-select { appearance: auto; padding: 5px 10px; }
+.wellness-month-select:disabled { opacity: 0.5; cursor: default; }
+.wellness-month-select option { background: var(--surface-1); color: var(--text-primary); }
+.wellness-avg-grid { margin-top: 4px; }
+.wellness-avg-grid .act-summary-card { cursor: pointer; transition: opacity 0.15s, border-color 0.15s; }
+.wellness-avg-grid .act-summary-card:hover { border-color: var(--border-strong); }
+.wellness-avg-grid.has-focus .act-summary-card { opacity: 0.45; }
+.wellness-avg-grid.has-focus .act-summary-card.focused { opacity: 1; border-color: var(--text-secondary); }
 .act-week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 1.5rem; }
 .act-week-header { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 4px; }
 .week-day-lbl { font-size: 10px; color: var(--text-muted); text-align: center; font-weight: 500; }
