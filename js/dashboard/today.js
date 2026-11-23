@@ -1,4 +1,6 @@
-import { loadData, saveData, loadExercises } from '../core/storage.js';
+import { loadData, saveData, loadExercises, loadTherapy, saveTherapy } from '../core/storage.js';
+import { fmtBRL } from '../core/format.js';
+import { ACTIVITY_START, activityStarted, therapyDates } from '../activities/defs.js';
 import { todayStr, fmtDate, weekdayOf, offsetDate } from '../core/dates.js';
 import { activeWorkoutDays, suggestedNextTreino, prefillTreino, unidadeFor, treinoCheatSheet } from '../workouts/logic.js';
 import { showToast } from '../core/toast.js';
@@ -21,8 +23,15 @@ export function renderCards() {
   ['sono','humor','ansiedade'].forEach(k => {
     document.getElementById('val-'+k).textContent = entry[k] != null ? entry[k] : '—';
   });
-  ['natacao','academia','tenis'].forEach(k => {
+  ['natacao','academia','tenis','volei','ensaio'].forEach(k => {
     document.getElementById('card-'+k).classList.toggle('done', !!entry[k]);
+  });
+  document.getElementById('card-terapia').classList.toggle('done', therapyDates().has(currentDate));
+  ['volei','ensaio','terapia'].forEach(k => {
+    const locked = !activityStarted(k, currentDate);
+    const card = document.getElementById('card-'+k);
+    card.classList.toggle('locked', locked);
+    card.title = locked ? 'Registrado a partir de ' + fmtDate(ACTIVITY_START[k]) : '';
   });
   const holidayBtn = document.getElementById('btn-feriado');
   holidayBtn.classList.toggle('active', !!entry.feriado);
@@ -62,12 +71,37 @@ export function changeDate(n) {
 }
 
 export function toggleActivity(k) {
+  if (!activityStarted(k, currentDate)) return;
   const data = loadData();
   if (!data[currentDate]) data[currentDate] = {};
   data[currentDate][k] = !data[currentDate][k];
   saveData(data); renderCards();
-  const labels = { natacao: 'Natação', academia: 'Academia', tenis: 'Tênis de mesa' };
-  showToast(data[currentDate][k] ? '✓ '+labels[k]+' registrada!' : 'Desmarcado');
+  const labels = { natacao: 'Natação', academia: 'Academia', tenis: 'Tênis de mesa', volei: 'Vôlei', ensaio: 'Ensaio' };
+  showToast(data[currentDate][k] ? '✓ '+labels[k]+' registrado!' : 'Desmarcado');
+}
+
+// Terapia lives in the Registros therapy ledger: marking adds a session on
+// this date at the last registered cost (editable in Registros), unmarking
+// removes that date's session.
+export function toggleTherapy() {
+  if (!activityStarted('terapia', currentDate)) return;
+  const records = loadTherapy();
+  const existing = records.filter(r => r.date === currentDate);
+  if (existing.length) {
+    if (existing.some(r => r.notas) && !confirm('Esta sessão tem notas no Registros. Remover mesmo assim?')) return;
+    saveTherapy(records.filter(r => r.date !== currentDate));
+    renderCards();
+    showToast('Desmarcado');
+    return;
+  }
+  const lastCost = [...records]
+    .filter(r => r.custo != null)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)
+    .pop()?.custo ?? null;
+  records.push({ id: Date.now(), date: currentDate, custo: lastCost, notas: '' });
+  saveTherapy(records);
+  renderCards();
+  showToast('✓ Terapia registrada' + (lastCost != null ? ' (' + fmtBRL(lastCost) + ')' : '') + '!');
 }
 
 // Holidays only matter for the swim goal (pool closed): see expectedSwimSessions.

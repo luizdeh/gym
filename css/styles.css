@@ -92,6 +92,8 @@ body { font-family: var(--font-sans); background: var(--surface-0); color: var(-
 .act-card-badge { position: absolute; top: 8px; right: 10px; font-size: 13px; font-weight: 700; color: var(--text-secondary); }
 .act-card.done .act-card-badge { color: rgba(255,255,255,0.9); }
 .act-card-edit { position: absolute; top: 6px; left: 6px; background: transparent; border: none; cursor: pointer; color: var(--text-muted); font-size: 13px; padding: 3px; border-radius: 5px; opacity: 0.6; transition: opacity 0.12s, background 0.12s; }
+.act-card.locked { opacity: 0.35; cursor: not-allowed; }
+.act-card.locked:hover { border-color: transparent; }
 .act-card-edit:hover { opacity: 1; background: rgba(128,128,128,0.15); }
 .act-card.done .act-card-edit { color: rgba(255,255,255,0.75); }
 
@@ -154,8 +156,6 @@ body { font-family: var(--font-sans); background: var(--surface-0); color: var(-
 .tabs { display: flex; gap: 6px; margin-bottom: 1rem; }
 .tab { font-size: 12px; padding: 5px 14px; border-radius: var(--radius); border: 0.5px solid var(--border-strong); cursor: pointer; background: transparent; color: var(--text-secondary); font-family: var(--font-sans); transition: background 0.12s, color 0.12s; }
 .tab.active { background: var(--surface-2); color: var(--text-primary); font-weight: 500; }
-
-/* ATIVIDADES PAGE */
 .wellness-month-select { appearance: auto; padding: 5px 10px; }
 .wellness-month-select:disabled { opacity: 0.5; cursor: default; }
 .wellness-month-select option { background: var(--surface-1); color: var(--text-primary); }
@@ -164,6 +164,8 @@ body { font-family: var(--font-sans); background: var(--surface-0); color: var(-
 .wellness-avg-grid .act-summary-card:hover { border-color: var(--border-strong); }
 .wellness-avg-grid.has-focus .act-summary-card { opacity: 0.45; }
 .wellness-avg-grid.has-focus .act-summary-card.focused { opacity: 1; border-color: var(--text-secondary); }
+
+/* ATIVIDADES PAGE */
 .act-week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 1.5rem; }
 .act-week-header { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 4px; }
 .week-day-lbl { font-size: 10px; color: var(--text-muted); text-align: center; font-weight: 500; }
@@ -174,6 +176,9 @@ body { font-family: var(--font-sans); background: var(--surface-0); color: var(-
 .week-dot { width: 7px; height: 7px; border-radius: 50%; }
 .week-dot-swim { background: #2a78d6; }
 .week-dot-tenis { background: #e07b20; }
+.week-dot-volei { background: #e5b822; }
+.week-dot-ensaio { background: #e0559b; }
+.week-dot-terapia { background: #14b8a6; }
 .week-gym-label { font-size: 10px; font-weight: 700; color: #8b5cf6; line-height: 1; }
 .act-summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.5rem; }
 .act-summary-card { background: var(--surface-2); border-radius: 12px; padding: 14px 16px; border: 0.5px solid var(--border); }
@@ -195,7 +200,7 @@ body { font-family: var(--font-sans); background: var(--surface-0); color: var(-
 .act-log-nav button:hover { background: var(--surface-1); }
 .act-log-nav button:disabled { opacity: 0.3; cursor: default; }
 .act-log-nav span { font-size: 13px; font-weight: 500; color: var(--text-primary); min-width: 140px; text-align: center; }
-.act-log-totals { display: flex; justify-content: space-between; margin-top: 16px; padding-top: 12px; border-top: 0.5px solid var(--border); }
+.act-log-totals { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin-top: 16px; padding-top: 12px; border-top: 0.5px solid var(--border); }
 .act-log-total { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--text-primary); }
 .act-log-total i { font-size: 20px; }
 

@@ -128,6 +128,15 @@
         <div class="act-card" id="card-tenis" onclick="toggleActivity('tenis')" role="button" aria-label="Marcar tênis de mesa">
           <i class="ti ti-ping-pong" style="font-size:64px"></i><span>Tênis de Mesa</span>
         </div>
+        <div class="act-card" id="card-volei" onclick="toggleActivity('volei')" role="button" aria-label="Marcar vôlei">
+          <i class="ti ti-ball-volleyball" style="font-size:64px"></i><span>Vôlei</span>
+        </div>
+        <div class="act-card" id="card-ensaio" onclick="toggleActivity('ensaio')" role="button" aria-label="Marcar ensaio">
+          <i class="ti ti-music" style="font-size:64px"></i><span>Ensaio</span>
+        </div>
+        <div class="act-card" id="card-terapia" onclick="toggleTherapy()" role="button" aria-label="Marcar terapia">
+          <i class="ti ti-armchair" style="font-size:64px"></i><span>Terapia</span>
+        </div>
       </div>
       <div class="gym-treino-picker" id="gym-treino-picker" style="display:none"></div>
 
@@ -151,6 +160,8 @@
       <div class="tabs">
         <button class="tab active" onclick="setWellnessView('semana', this)">7 dias</button>
         <button class="tab" onclick="setWellnessView('mes', this)">30 dias</button>
+        <button class="tab" onclick="setWellnessView('tudo', this)">Tudo</button>
+        <select class="tab wellness-month-select" id="wellness-month" onchange="setWellnessMonth(this.value)"></select>
       </div>
       <div class="legend-row">
         <span><span class="leg-dot" style="background:#2a78d6"></span>Sono</span>
@@ -160,10 +171,9 @@
       <div class="chart-block">
         <div style="position:relative;width:100%;height:280px;">
           <canvas id="chart1"></canvas>
-        <button class="tab" onclick="setWellnessView('tudo', this)">Tudo</button>
-        <select class="tab wellness-month-select" id="wellness-month" onchange="setWellnessMonth(this.value)"></select>
         </div>
       </div>
+      <div class="act-summary-grid wellness-avg-grid" id="wellness-avgs"></div>
     </div>
 
     <!-- ═══ ATIVIDADES ═══ -->
@@ -173,7 +183,6 @@
       <p class="section-title">Esta semana</p>
       <div class="act-summary-grid">
         <div class="act-summary-card">
-      <div class="act-summary-grid wellness-avg-grid" id="wellness-avgs"></div>
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
             <i class="ti ti-swimming" style="color:#2a78d6;font-size:18px"></i>
             <span style="font-size:13px;font-weight:500;color:var(--text-primary)">Natação</span>
@@ -198,6 +207,31 @@
           </div>
           <div class="act-summary-num" id="tenis-week-count">0</div>
           <div class="act-summary-sub">sessões esta semana</div>
+        </div>
+        <div class="act-summary-card">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <i class="ti ti-ball-volleyball" style="color:#e5b822;font-size:18px"></i>
+            <span style="font-size:13px;font-weight:500;color:var(--text-primary)">Vôlei</span>
+          </div>
+          <div class="act-summary-num" id="volei-week-count">0</div>
+          <div class="act-summary-sub">sessões esta semana</div>
+        </div>
+        <div class="act-summary-card">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <i class="ti ti-music" style="color:#e0559b;font-size:18px"></i>
+            <span style="font-size:13px;font-weight:500;color:var(--text-primary)">Ensaio</span>
+          </div>
+          <div class="act-summary-num" id="ensaio-week-count">0</div>
+          <div class="act-summary-sub">sessões esta semana</div>
+        </div>
+        <div class="act-summary-card">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <i class="ti ti-armchair" style="color:#14b8a6;font-size:18px"></i>
+            <span style="font-size:13px;font-weight:500;color:var(--text-primary)">Terapia</span>
+          </div>
+          <div class="act-summary-num" id="terapia-week-count">0</div>
+          <div class="act-summary-sub" id="terapia-week-sub">de 1 sessão esperada</div>
+          <div class="act-goal-bar-wrap"><div class="act-goal-bar" id="terapia-bar" style="background:#14b8a6;width:0%"></div></div>
         </div>
       </div>
 
