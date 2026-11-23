@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hip &amp; Ankle Drills</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one column of drill cards; each card = animated figure on the left, cues + dose on the right, stacking on phones. */
+:root {
+  --bg: #F2F3EE;
+  --surface: #FFFFFF;
+  --surface-2: #E7E9E1;
+  --line: #D3D6CB;
+  --fg: #17191A;
+  --muted: #5E635A;
+  --accent: #557A00;
+  --accent-soft: rgba(85,122,0,0.16);
+  --figure: #2A2D30;
+  --figure-far: #A3A89C;
+  --prop: #C9CCC0;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141516; --surface: #1E2022; --surface-2: #2A2D30; --line: #33373A;
+    --fg: #EDEFE8; --muted: #9BA196; --accent: #C6F432; --accent-soft: rgba(198,244,50,0.16);
+    --figure: #E6E8E1; --figure-far: #5C6166; --prop: #3A3E42; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141516; --surface: #1E2022; --surface-2: #2A2D30; --line: #33373A;
+  --fg: #EDEFE8; --muted: #9BA196; --accent: #C6F432; --accent-soft: rgba(198,244,50,0.16);
+  --figure: #E6E8E1; --figure-far: #5C6166; --prop: #3A3E42; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { color-scheme: light; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 5vw, 36px); line-height: 1.1; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { color: var(--muted); margin: 6px 0 0; max-width: 62ch; }
+.btn {
+  font: 600 13px/1 var(--font-body); color: var(--fg); background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 999px; padding: 9px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn:hover { border-color: var(--muted); }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.drill {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+.stage { position: relative; background: var(--surface-2); display: flex; flex-direction: column; }
+.stage svg { display: block; width: 100%; height: auto; cursor: pointer; }
+.phase {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; border-top: 1px solid var(--line); font-size: 13px; min-height: 42px;
+}
+.phase-text { font-weight: 600; color: var(--fg); }
+.phase-text::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 8px; vertical-align: 1px; }
+.phase .btn { padding: 6px 10px; font-size: 12px; flex: none; }
+.view-tag {
+  position: absolute; top: 10px; left: 12px; font: 600 11px/1 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--muted); background: var(--surface); border: 1px solid var(--line); padding: 5px 8px; border-radius: 6px;
+}
+.info { padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.info h2 { font-family: var(--font-display); font-weight: 600; font-size: 21px; line-height: 1.2; margin: 0; }
+.why { margin: 0; color: var(--muted); font-size: 14px; }
+.cues { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+.cues li::marker { color: var(--accent); }
+.dose {
+  display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px;
+  border-top: 1px solid var(--line); padding-top: 12px; margin-top: auto;
+}
+.dose dt { color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; font-size: 11px; padding-top: 2px; }
+.dose dd { margin: 0; font-variant-numeric: tabular-nums; }
+.side { color: var(--accent); font-weight: 600; }
+footer { color: var(--muted); font-size: 13px; max-width: 70ch; }
+
+@media (max-width: 720px) {
+  .drill { grid-template-columns: minmax(0, 1fr); }
+  .info { padding: 16px 16px 18px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Hip &amp; ankle drills</h1>
+      <p class="lede">Four drills for the rightward hip shift in squats and lunges. Do them before lower days and retest in 2–3 weeks. Tap a figure to pause it.</p>
+    </div>
+    <button class="btn" id="toggle-all" type="button">Pause all</button>
+  </header>
+
+  <article class="drill" data-scene="ktw">
+    <div class="stage">
+      <span class="view-tag">Side view</span>
+      <svg viewBox="0 0 320 218" role="img" aria-label="Animated figure doing the knee-to-wall ankle drill"><g class="scene"></g></svg>
+      <div class="phase"><span class="phase-text"></span><button class="btn play" type="button">Pause</button></div>
+    </div>
+    <div class="info">
+      <h2>Knee to wall</h2>
+      <p class="why">Tests and trains ankle bend (dorsiflexion). A stiff ankle on one side can push your hips sideways at the bottom of a squat.</p>
+      <ul class="cues">
+        <li>Front foot pointing at the wall, a few cm away.</li>
+        <li>Drive the knee forward over the middle toes until it touches the wall.</li>
+        <li>Heel stays glued to the floor the whole time.</li>
+        <li>If the knee touches easily, slide the foot back a little and repeat.</li>
+      </ul>
+      <dl class="dose">
+        <dt>Test</dt><dd>Furthest toe-to-wall distance with heel down. A gap of more than 1–2 cm between sides matters.</dd>
+        <dt>Drill</dt><dd>2 × 10 slow reps per side, <span class="side">left first</span>.</dd>
+      </dl>
+    </div>
+  </article>
+
+  <article class="drill" data-scene="hipflexor">
+    <div class="stage">
+      <span class="view-tag">Side view · left knee down</span>
+      <svg viewBox="0 0 320 218" role="img" aria-label="Animated figure doing the half-kneeling hip flexor stretch with the left knee down"><g class="scene"></g></svg>
+      <div class="phase"><span class="phase-text"></span><button class="btn play" type="button">Pause</button></div>
+    </div>
+    <div class="info">
+      <h2>Half-kneeling hip flexor stretch</h2>
+      <p class="why">Opens the front of the left hip. A tight left hip flexor can tilt your pelvis and help cause the lean you see in lunges.</p>
+      <ul class="cues">
+        <li><span class="side">Left knee</span> on a pad, right foot flat in front, both knees at about 90°.</li>
+        <li>Tuck the pelvis under and squeeze the left glute before moving.</li>
+        <li>Shift forward just a little, keeping ribs down and back flat.</li>
+        <li>Reach the left arm overhead to add a stretch up the side.</li>
+      </ul>
+      <dl class="dose">
+        <dt>Dose</dt><dd>2 × 30–45 s per side. Do the right side too and compare.</dd>
+        <dt>Feel</dt><dd>Front of the left hip. Lower back should feel nothing.</dd>
+      </dl>
+    </div>
+  </article>
+
+  <article class="drill" data-scene="ninety">
+    <div class="stage">
+      <span class="view-tag">Seen from above</span>
+      <svg viewBox="0 0 320 218" role="img" aria-label="Animated top-down view of 90/90 hip switches"><g class="scene"></g></svg>
+      <div class="phase"><span class="phase-text"></span><button class="btn play" type="button">Pause</button></div>
+    </div>
+    <div class="info">
+      <h2>90/90 hip switches</h2>
+      <p class="why">Rotates both hips in and out under control. It shows which hip is stiffer, and stiffness on one side is a common cause of a squat hip shift.</p>
+      <ul class="cues">
+        <li>Sit tall, feet planted wider than hips, knees bent.</li>
+        <li>Lower both knees to one side until each knee is at about 90°.</li>
+        <li>Lift them back through the middle and lower them to the other side.</li>
+        <li>Keep the chest up. Hands behind you on the floor are fine at first.</li>
+      </ul>
+      <dl class="dose">
+        <dt>Dose</dt><dd>8–10 slow switches, 2-second pause on each side.</dd>
+        <dt>Notice</dt><dd>Which side the knees struggle to reach the floor on.</dd>
+      </dl>
+    </div>
+  </article>
+
+  <article class="drill" data-scene="atg">
+    <div class="stage">
+      <span class="view-tag">Side view</span>
+      <svg viewBox="0 0 320 218" role="img" aria-label="Animated figure holding a post and sinking into a deep squat"><g class="scene"></g></svg>
+      <div class="phase"><span class="phase-text"></span><button class="btn play" type="button">Pause</button></div>
+    </div>
+    <div class="info">
+      <h2>Supported deep squat hold</h2>
+      <p class="why">Holding a post lets you sit lower than your mobility allows on its own, so hips and ankles get time in the bottom position without the shift.</p>
+      <ul class="cues">
+        <li>Hold a rack, post or door frame. Feet in your squat stance.</li>
+        <li>Sit down as deep as you can with heels on the floor.</li>
+        <li>At the bottom, gently rock forward and back, and push the knees out.</li>
+        <li>Lean toward the <span class="side">left hip</span> a little, the side you avoid.</li>
+      </ul>
+      <dl class="dose">
+        <dt>Dose</dt><dd>2–3 × 30–60 s.</dd>
+        <dt>Check</dt><dd>Film from behind: hips should sit centered between the heels.</dd>
+      </dl>
+    </div>
+  </article>
+
+  <footer>
+    These help with tightness and control. They don't diagnose anything. If something hurts, or the shift doesn't improve after a few weeks, see a physio.
+  </footer>
+</div>
+
+<script>
+(() => {
+  // ── rig ───────────────────────────────────────────────────────────
+  const TH = 46, SH = 44, TO = 56, UA = 30, FA = 28, FT = 16, FLOOR = 201;
+  const rad = d => d * Math.PI / 180;
+  const add = (p, len, deg) => [p[0] + len * Math.cos(rad(deg)), p[1] + len * Math.sin(rad(deg))];
+  // Two-bone IK: returns [mid, end]; s = -1 bends toward +x for a downward chain.
+  function ik(a, c, l1, l2, s) {
+    const dx = c[0] - a[0], dy = c[1] - a[1];
+    let d = Math.hypot(dx, dy);
+    d = Math.max(Math.abs(l1 - l2) + 0.01, Math.min(d, l1 + l2 - 0.01));
+    const base = Math.atan2(dy, dx);
+    const off = Math.acos((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d));
+    const ang = base + s * off;
+    const m = [a[0] + l1 * Math.cos(ang), a[1] + l1 * Math.sin(ang)];
+    const e = Math.atan2(c[1] - m[1], c[0] - m[0]);
+    return [m, [m[0] + l2 * Math.cos(e), m[1] + l2 * Math.sin(e)]];
+  }
+  const torso = (hip, lean) => [hip[0] + TO * Math.sin(rad(lean)), hip[1] - TO * Math.cos(rad(lean))];
+  const headOf = (sh, lean) => [sh[0] + 15 * Math.sin(rad(lean)), sh[1] - 15 * Math.cos(rad(lean))];
+
+  const f = n => n.toFixed(1);
+  const seg = (a, b, cls, w) => `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke-width="${w}" class="${cls}"/>`;
+  const poly = (pts, cls, w) => `<polyline points="${pts.map(p => f(p[0]) + ',' + f(p[1])).join(' ')}" stroke-width="${w}" class="${cls}" fill="none"/>`;
+  const dot = (p, r, cls) => `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${r}" class="${cls}"/>`;
+  const floorLine = (x1 = 10, x2 = 310) => `<line x1="${x1}" y1="${FLOOR + 3}" x2="${x2}" y2="${FLOOR + 3}" class="floor"/>`;
+
+  function figure({ hip, lean, legs, arms }) {
+    // legs/arms: arrays of {far, pts:[...]} drawn far first.
+    const sh = torso(hip, lean), hd = headOf(sh, lean);
+    let out = '';
+    const parts = [...legs, ...arms];
+    parts.filter(p => p.far).forEach(p => out += poly(p.pts, 'limb far', p.w || 9));
+    out += seg(hip, sh, 'limb near', 12);
+    out += dot(hd, 10.5, 'head');
+    parts.filter(p => !p.far).forEach(p => out += poly(p.pts, 'limb near', p.w || 9));
+    return { svg: out, sh };
+  }
+  const foot = (ankle, deg) => add(ankle, FT, deg);
+
+  // ── keyframe player ───────────────────────────────────────────────
+  const ease = u => u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+  const lerp = (a, b, u) => Array.isArray(a) ? a.map((v, i) => lerp(v, b[i], u)) : a + (b - a) * u;
+  function sample(kfs, t) {
+    const T = kfs[kfs.length - 1].t; t = t % T;
+    let i = 0; while (i < kfs.length - 2 && t >= kfs[i + 1].t) i++;
+    const a = kfs[i], b = kfs[i + 1];
+    const u = ease(Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))));
+    const p = {}; for (const k in a.p) p[k] = lerp(a.p[k], b.p[k], u);
+    return { p, label: a.label, i, u };
+  }
+
+  // ── scenes ────────────────────────────────────────────────────────
+  const scenes = {
+    ktw: {
+      still: 2.0,
+      kfs: [
+        { t: 0,   label: 'Start tall, front foot near the wall', p: { hip: [204, 110], lean: 8, back: [166, 190], k: 0 } },
+        { t: 0.6, label: 'Drive the knee forward', p: { hip: [204, 110], lean: 8, back: [166, 190], k: 0 } },
+        { t: 1.9, label: 'Knee touches, heel stays down', p: { hip: [216, 135], lean: 12, back: [166, 190], k: 1 } },
+        { t: 3.0, label: 'Back to start', p: { hip: [216, 135], lean: 12, back: [166, 190], k: 1 } },
+        { t: 4.2, label: 'Back to start', p: { hip: [204, 110], lean: 8, back: [166, 190], k: 0 } },
+      ],
+      draw({ hip, lean, back, k }) {
+        const fa = [229, 192.5];
+        const [kn, an] = ik(hip, fa, TH, SH, -1);
+        const [bk, ba] = ik(hip, back, TH, SH, -1);
+        const sh = torso(hip, lean);
+        const hand = [256, 88];
+        const [el, hn] = ik(sh, hand, UA, FA, 1);
+        const [el2, hn2] = ik(sh, [253, 94], UA, FA, 1);
+        const fig = figure({ hip, lean,
+          legs: [{ far: true, pts: [hip, bk, ba, foot(ba, 38)] }, { pts: [hip, kn, an, foot(an, 20)] }],
+          arms: [{ far: true, pts: [sh, el2, hn2], w: 8 }, { pts: [sh, el, hn], w: 8 }] });
+        return `<rect x="261" y="24" width="22" height="${FLOOR + 3 - 24}" class="prop"/>` + floorLine(10, 261) +
+          `<circle cx="261" cy="${f(kn[1])}" r="${(3 + 5 * k).toFixed(1)}" class="glow" opacity="${(k * 0.8).toFixed(2)}"/>` +
+          fig.svg +
+          `<circle cx="${f(an[0] - 2)}" cy="${FLOOR - 1}" r="4" class="mark"/>` +
+          `<text x="${f(an[0] - 2)}" y="${FLOOR + 14}" class="tag" text-anchor="middle">heel down</text>`;
+      },
+    },
+
+    hipflexor: {
+      still: 3.6,
+      mirror: true,
+      kfs: [
+        { t: 0,   label: 'Left knee under the hip', p: { th: 0, lean: 1, arm: 0, glow: 0 } },
+        { t: 0.8, label: 'Tuck the pelvis, squeeze the left glute', p: { th: 0, lean: 1, arm: 0, glow: 0 } },
+        { t: 1.8, label: 'Shift forward a little', p: { th: 5, lean: -3, arm: 0, glow: 0.4 } },
+        { t: 3.0, label: 'Reach up and hold', p: { th: 13, lean: -5, arm: 1, glow: 1 } },
+        { t: 5.0, label: 'Ease back', p: { th: 13, lean: -5, arm: 1, glow: 1 } },
+        { t: 6.4, label: 'Ease back', p: { th: 0, lean: 1, arm: 0, glow: 0 } },
+      ],
+      draw({ th, lean, arm, glow }) {
+        const K = [128, 195.5], A = [84, 195.5];
+        const hip = [K[0] + TH * Math.sin(rad(th)), K[1] - TH * Math.cos(rad(th))];
+        const fa = [190, 192.5];
+        const [kn, an] = ik(hip, fa, TH, SH, -1);
+        const sh = torso(hip, lean);
+        // near (left) arm swings from hanging to overhead
+        const ua = lerp(95, -100, arm), fo = lerp(80, -102, arm);
+        const el = add(sh, UA, ua), hn = add(el, FA, fo);
+        const [el2, hn2] = ik(sh, [kn[0] - 4, kn[1] - 6], UA, FA, 1);
+        const mid = [(hip[0] + K[0]) / 2 + 6, (hip[1] + K[1]) / 2 - 8];
+        const fig = figure({ hip, lean,
+          legs: [{ far: true, pts: [hip, kn, an, foot(an, 20)] }, { pts: [hip, K, A, add(A, 13, 150)] }],
+          arms: [{ far: true, pts: [sh, el2, hn2], w: 8 }, { pts: [sh, el, hn], w: 8 }] });
+        return `<rect x="104" y="${FLOOR - 4}" width="44" height="7" rx="3" class="prop"/>` + floorLine() +
+          `<ellipse cx="${f(mid[0])}" cy="${f(mid[1])}" rx="${(9 + 5 * glow).toFixed(1)}" ry="${(18 + 6 * glow).toFixed(1)}" transform="rotate(${f(th)} ${f(mid[0])} ${f(mid[1])})" class="glow" opacity="${(0.15 + 0.75 * glow).toFixed(2)}"/>` +
+          fig.svg;
+      },
+    },
+
+    ninety: {
+      still: 1.0,
+      kfs: [
+        { t: 0,   label: 'Knees down to one side', p: { L: [-55, 15], R: [-2, 44], rot: -14, up: 0 } },
+        { t: 1.3, label: 'Lift through the middle', p: { L: [-55, 15], R: [-2, 44], rot: -14, up: 0 } },
+        { t: 2.3, label: 'Lift through the middle', p: { L: [-26, 31], R: [26, 31], rot: 0, up: 1 } },
+        { t: 3.3, label: 'Down to the other side', p: { L: [2, 44], R: [55, 15], rot: 14, up: 0 } },
+        { t: 4.6, label: 'Lift through the middle', p: { L: [2, 44], R: [55, 15], rot: 14, up: 0 } },
+        { t: 5.6, label: 'Lift through the middle', p: { L: [-26, 31], R: [26, 31], rot: 0, up: 1 } },
+        { t: 6.6, label: 'Knees down to one side', p: { L: [-55, 15], R: [-2, 44], rot: -14, up: 0 } },
+      ],
+      draw({ L, R, rot, up }) {
+        const c = [160, 92];
+        const P = v => [c[0] + v[0], c[1] + v[1]];
+        const hipL = P([-12, 6]), hipR = P([12, 6]);
+        const footL = P([-45, 61]), footR = P([45, 61]);
+        const kL = P([L[0], L[1] + 6]), kR = P([R[0], R[1] + 6]);
+        const r = rad(rot);
+        const shL = [c[0] - 26 * Math.cos(r), c[1] - 26 * Math.sin(r)];
+        const shR = [c[0] + 26 * Math.cos(r), c[1] + 26 * Math.sin(r)];
+        const handL = P([-34, -30]), handR = P([34, -30]);
+        const kr = (3.5 + 3 * up).toFixed(1);
+        let s = `<rect x="40" y="18" width="240" height="180" rx="14" class="mat"/>`;
+        // arms (behind, hands on floor)
+        s += poly([shL, handL], 'limb far', 8) + poly([shR, handR], 'limb far', 8);
+        // legs
+        s += poly([hipL, kL, footL], 'limb near', 9) + poly([hipR, kR, footR], 'limb near', 9);
+        s += dot(kL, kr, 'knee') + dot(kR, kr, 'knee');
+        s += `<ellipse cx="${c[0]}" cy="${c[1] + 4}" rx="20" ry="11" class="pelvis"/>`;
+        s += seg(shL, shR, 'limb near', 12);
+        s += dot([c[0], c[1] - 2], 11, 'head');
+        s += `<text x="160" y="190" class="tag" text-anchor="middle">feet stay planted</text>`;
+        s += `<text x="160" y="32" class="tag" text-anchor="middle">behind</text>`;
+        return s;
+      },
+    },
+
+    atg: {
+      still: 3.0,
+      kfs: [
+        { t: 0,   label: 'Stand holding the post', p: { hip: [156, 105], lean: 4, hand: 85, pry: 0 } },
+        { t: 0.6, label: 'Sit straight down', p: { hip: [156, 105], lean: 4, hand: 85, pry: 0 } },
+        { t: 2.4, label: 'Hips below knees, heels down', p: { hip: [146, 178], lean: 25, hand: 134, pry: 0 } },
+        { t: 3.1, label: 'Rock forward and back', p: { hip: [151, 176], lean: 20, hand: 134, pry: 1 } },
+        { t: 3.8, label: 'Rock forward and back', p: { hip: [146, 178], lean: 25, hand: 134, pry: 0 } },
+        { t: 4.5, label: 'Rock forward and back', p: { hip: [151, 176], lean: 20, hand: 134, pry: 1 } },
+        { t: 5.2, label: 'Hold and breathe', p: { hip: [146, 178], lean: 25, hand: 134, pry: 0 } },
+        { t: 6.6, label: 'Stand up using the post', p: { hip: [146, 178], lean: 25, hand: 134, pry: 0 } },
+        { t: 8.2, label: 'Stand up using the post', p: { hip: [156, 105], lean: 4, hand: 85, pry: 0 } },
+      ],
+      draw({ hip, lean, hand }) {
+        const an = [158, 192.5], an2 = [162, 192.5];
+        const [kn, a1] = ik(hip, an, TH, SH, -1);
+        const [kn2, a2] = ik(hip, an2, TH, SH, -1);
+        const sh = torso(hip, lean);
+        const [el, hn] = ik(sh, [201, hand], UA, FA, 1);
+        const [el2, hn2] = ik(sh, [199, hand + 6], UA, FA, 1);
+        const fig = figure({ hip, lean,
+          legs: [{ far: true, pts: [hip, kn2, a2, foot(a2, 20)] }, { pts: [hip, kn, a1, foot(a1, 20)] }],
+          arms: [{ far: true, pts: [sh, el2, hn2], w: 8 }, { pts: [sh, el, hn], w: 8 }] });
+        const below = hip[1] > kn[1] + 2;
+        return `<rect x="204" y="24" width="10" height="${FLOOR + 3 - 24}" rx="2" class="prop"/>` + floorLine() +
+          (below ? `<line x1="60" y1="${f(kn[1])}" x2="200" y2="${f(kn[1])}" class="guide"/><text x="60" y="${f(kn[1] - 6)}" class="tag">knee line</text>` : '') +
+          fig.svg +
+          `<circle cx="${f(a1[0] - 2)}" cy="${FLOOR - 1}" r="4" class="mark"/>`;
+      },
+    },
+  };
+
+  // ── runtime ───────────────────────────────────────────────────────
+  const style = `<style>
+    .limb{stroke-linecap:round;stroke-linejoin:round;fill:none}
+    .limb.near{stroke:var(--figure)} .limb.far{stroke:var(--figure-far)}
+    .head{fill:var(--figure)} .knee{fill:var(--accent)} .pelvis{fill:var(--figure)}
+    .floor{stroke:var(--muted);stroke-width:1.5;opacity:.5} .prop{fill:var(--prop)} .mat{fill:var(--surface);opacity:.55}
+    .glow{fill:var(--accent)} .mark{fill:var(--accent)}
+    .guide{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:4 4}
+    .tag{fill:var(--muted);font:500 10px var(--font-body)}
+  </style>`;
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cards = [...document.querySelectorAll('.drill')].map(el => {
+    const sc = scenes[el.dataset.scene];
+    const g = el.querySelector('.scene');
+    if (sc.mirror) g.setAttribute('transform', 'translate(320 0) scale(-1 1)');
+    el.querySelector('svg').insertAdjacentHTML('afterbegin', style);
+    return { el, sc, g, label: el.querySelector('.phase-text'), btn: el.querySelector('.play'), t: sc.still, playing: !reduce, lastLabel: '' };
+  });
+
+  function render(c) {
+    const s = sample(c.sc.kfs, c.t);
+    c.g.innerHTML = c.sc.draw(s.p);
+    if (s.label !== c.lastLabel) { c.label.textContent = s.label; c.lastLabel = s.label; }
+    c.btn.textContent = c.playing ? 'Pause' : 'Play';
+  }
+  function setPlaying(c, on) { c.playing = on; render(c); syncAll(); }
+  const allBtn = document.getElementById('toggle-all');
+  function syncAll() { allBtn.textContent = cards.some(c => c.playing) ? 'Pause all' : 'Play all'; }
+
+  cards.forEach(c => {
+    c.btn.addEventListener('click', () => setPlaying(c, !c.playing));
+    c.el.querySelector('svg').addEventListener('click', () => setPlaying(c, !c.playing));
+    render(c);
+  });
+  allBtn.addEventListener('click', () => { const on = !cards.some(c => c.playing); cards.forEach(c => { c.playing = on; render(c); }); syncAll(); });
+  syncAll();
+
+  let last = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    cards.forEach(c => { if (c.playing) { c.t += dt; render(c); } });
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.__drillAt = (name, t) => { const c = cards.find(c => c.el.dataset.scene === name); c.playing = false; c.t = t; render(c); syncAll(); };
+})();
+</script>
+</body>
+</html>
