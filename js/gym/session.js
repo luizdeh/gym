@@ -15,7 +15,7 @@ const DRAFT_KEY = 'gym_draft_v1';
 const SETTINGS_KEY = 'gym_settings_v1';
 const REST_OVER_MS = 4000; // how long the "Bora!" bar lingers after rest ends
 
-// draft: { date, treino, startedAt, items: [{ exercicioId, grupo, sets: [{ peso, reps, aquecimento, corporal, done }] }], rest: { endsAt, total } | null }
+// draft: { date, treino, mode: 'live' | 'edit', startedAt, items: [{ exercicioId, grupo, sets: [{ peso, reps, aquecimento, corporal, done }] }], rest: { endsAt, total } | null }
 export function loadDraft() { try { return JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch (e) { return null; } }
 function saveDraft(d) { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); }
 function clearDraft() { localStorage.removeItem(DRAFT_KEY); }
@@ -44,10 +44,12 @@ function parseNum(v) {
 
 // ── starting ──
 
-// Opening a day that already has a log edits that log (every set checked);
-// otherwise the treino starts from the same pre-fill the desktop uses.
+// Opening a day that already has this treino logged edits that log (every
+// set checked, no clock or rest timer); otherwise the treino starts live
+// from the same pre-fill the desktop uses.
 export function startSession(treino, date = todayStr()) {
   const entry = loadData()[date] || {};
+  const editing = !!(entry.academia && entry.academiaTreino === treino);
   const grupoOf = new Map();
   getTreinoGroups(treino).forEach((g, i) => g.forEach(t => { if (!grupoOf.has(t.exercicioId)) grupoOf.set(t.exercicioId, i); }));
 
@@ -66,7 +68,7 @@ export function startSession(treino, date = todayStr()) {
         .map(s => ({ peso: s.peso ?? '', reps: s.reps ?? '', aquecimento: !!s.aquecimento, corporal: !!s.corporal, done: false })),
     }));
   }
-  const draft = { date, treino, startedAt: Date.now(), items, rest: null };
+  const draft = { date, treino, mode: editing ? 'edit' : 'live', startedAt: Date.now(), items, rest: null };
   saveDraft(draft);
   resetUi(draft);
   return draft;
@@ -216,26 +218,31 @@ export function renderSession(root) {
   if (!draft) return false;
   const { done, total } = draftProgress(draft);
   const isToday = draft.date === todayStr();
+  const editing = draft.mode === 'edit';
+  const showClock = isToday && !editing;
   const pending = uncheckedWithValues(draft);
   const finishLabel = finishArmed
     ? (pending ? `Confirmar — ${pending} série${pending > 1 ? 's' : ''} não marcada${pending > 1 ? 's' : ''} fica${pending > 1 ? 'm' : ''} de fora` : 'Toque de novo para salvar')
-    : 'Finalizar treino';
+    : editing ? 'Salvar alterações' : 'Finalizar treino';
+  const discardLabel = editing
+    ? (discardArmed ? 'Toque de novo para cancelar' : 'Cancelar edição')
+    : (discardArmed ? 'Toque de novo para descartar' : 'Descartar treino');
 
   root.innerHTML = `
     <header class="sess-head">
       <button type="button" class="icon-btn" data-action="exit" aria-label="Voltar">${ICON.back}</button>
       <div class="sess-title">
         <b>Treino ${draft.treino}</b>
-        <span>${isToday ? '' : fmtDate(draft.date) + ' · '}${done} de ${total} exercícios</span>
+        <span>${editing ? 'Editando · ' : ''}${isToday ? '' : fmtDate(draft.date) + ' · '}${done} de ${total} exercícios</span>
       </div>
-      ${isToday ? `<div class="elapsed" id="elapsed">${fmtClock(Date.now() - draft.startedAt)}</div>` : ''}
+      ${showClock ? `<div class="elapsed" id="elapsed">${fmtClock(Date.now() - draft.startedAt)}</div>` : ''}
     </header>
     <div class="progress"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></div>
     ${exercisesHtml(draft)}
     <div class="sess-foot">
       ${addExerciseHtml(draft)}
       <button type="button" class="btn-primary" data-action="finish">${finishLabel}</button>
-      <button type="button" class="btn-text${discardArmed ? ' armed' : ''}" data-action="discard">${discardArmed ? 'Toque de novo para descartar' : 'Descartar treino'}</button>
+      <button type="button" class="btn-text${discardArmed ? ' armed' : ''}" data-action="discard">${discardLabel}</button>
     </div>
     <div id="rest-slot"></div>`;
   renderRest(draft);
@@ -306,7 +313,7 @@ function finish(draft) {
   markSavedOnPhone(draft.date);
   clearDraft();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
-  showToast('Treino ' + draft.treino + ' salvo!');
+  showToast(draft.mode === 'edit' ? 'Alterações salvas' : 'Treino ' + draft.treino + ' salvo!');
   return true;
 }
 
@@ -348,7 +355,7 @@ export function initSession(root, exit) {
       const wasCur = currentIdx(draft);
       s.done = !s.done;
       if (s.done) {
-        startRest(draft);
+        if (draft.mode !== 'edit') startRest(draft);
         // Finishing the current exercise folds it and opens the next one.
         if (isFinished(item) && wasCur === i) {
           openIdx.delete(i);
@@ -390,7 +397,7 @@ export function initSession(root, exit) {
     else if (a === 'discard') {
       if (!discardArmed) { discardArmed = true; renderSession(root); return; }
       discardArmed = false;
-      clearDraft(); stopTicking(); showToast('Treino descartado'); onExit();
+      clearDraft(); stopTicking(); showToast(draft.mode === 'edit' ? 'Edição cancelada' : 'Treino descartado'); onExit();
       return;
     }
     else return;

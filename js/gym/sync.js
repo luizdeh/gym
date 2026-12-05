@@ -31,6 +31,14 @@ export function markSavedOnPhone(date) {
   saveSync(s);
 }
 
+// A deleted day stops counting as a phone session (deletions aren't sent
+// to the desktop; a later import brings the day back if the desktop has it).
+export function forgetSavedOnPhone(date) {
+  const s = loadSync();
+  delete s.savedOnPhone[date];
+  saveSync(s);
+}
+
 export function unsyncedCount() {
   const s = loadSync();
   return Object.values(s.savedOnPhone).filter(t => t > s.lastExportAt).length;
